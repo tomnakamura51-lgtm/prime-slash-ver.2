@@ -1,0 +1,2570 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>素因数分解スラッシュ | PRIME SLASH</title>
+  <!-- Favicon (Neon Katana & Prime Symbol) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23060918'/%3E%3Cpath d='M12 52 L52 12' stroke='%2322d3ee' stroke-width='6' stroke-linecap='round'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' fill='%23f43f5e' font-family='sans-serif' font-weight='900' font-size='30'%3E%E6%96%AC%3C/text%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Noto+Sans+JP:wght@500;700;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-navy: #060918;
+      --neon-cyan: #22d3ee;
+      --neon-magenta: #f43f5e;
+      --neon-gold: #fbbf24;
+      --neon-emerald: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input {
+      user-select: text;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background-color: var(--bg-navy);
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      height: 100dvh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .font-cyber {
+      font-family: 'Orbitron', 'JetBrains Mono', sans-serif;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', 'Noto Sans JP', monospace;
+    }
+
+    /* ==================== UNIFIED VISUAL THEMES (BG + HEADER + DOCK + PRIME BUTTONS) ==================== */
+    /* 1. NEON THEME (Default) */
+    .theme-neon {
+      background-color: #060918;
+      background-image:
+        radial-gradient(circle at 50% 18%, rgba(34, 211, 238, 0.14) 0%, transparent 55%),
+        radial-gradient(circle at 82% 82%, rgba(244, 63, 94, 0.12) 0%, transparent 50%),
+        radial-gradient(rgba(34, 211, 238, 0.08) 1px, transparent 1px),
+        linear-gradient(rgba(34, 211, 238, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34, 211, 238, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px, 48px 48px, 48px 48px;
+    }
+    .theme-neon #top-header {
+      background-color: rgba(2, 6, 23, 0.92);
+      border-bottom-color: rgba(34, 211, 238, 0.28);
+    }
+    .theme-neon #controls-dock {
+      background-color: rgba(2, 6, 23, 0.95);
+      border-top-color: rgba(34, 211, 238, 0.32);
+    }
+    .theme-neon .prime-btn {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(9, 13, 28, 0.98) 100%);
+      border: 2px solid rgba(34, 211, 238, 0.5);
+      box-shadow: 0 0 15px rgba(34, 211, 238, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .theme-neon .prime-btn .prime-key-hint { color: rgba(34, 211, 238, 0.85); }
+    .theme-neon .prime-btn .prime-num-label { color: #ffffff; }
+    .theme-neon .prime-btn:hover:not(:disabled) {
+      border-color: #22d3ee;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.42), inset 0 0 12px rgba(34, 211, 238, 0.22);
+    }
+    .theme-neon .prime-btn:active:not(:disabled),
+    .theme-neon .prime-btn.key-pressed:not(:disabled) {
+      transform: scale(0.91);
+      background: linear-gradient(180deg, rgba(34, 211, 238, 0.45) 0%, rgba(6, 182, 212, 0.28) 100%);
+      border-color: #67e8f9;
+      box-shadow: 0 0 30px rgba(34, 211, 238, 0.85);
+    }
+
+    /* 2. SKY THEME (Blue & White Unified) */
+    .theme-sky {
+      background-color: #0284c7;
+      background-image:
+        radial-gradient(circle at 22% 16%, rgba(255, 255, 255, 0.65) 0%, transparent 42%),
+        radial-gradient(circle at 78% 24%, rgba(255, 255, 255, 0.45) 0%, transparent 38%),
+        radial-gradient(circle at 50% 85%, rgba(224, 242, 254, 0.6) 0%, transparent 55%),
+        linear-gradient(180deg, #0369a1 0%, #0ea5e9 46%, #bae6fd 100%);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+    }
+    .theme-sky #top-header {
+      background-color: rgba(7, 89, 133, 0.88);
+      border-bottom-color: rgba(255, 255, 255, 0.45);
+    }
+    .theme-sky #controls-dock {
+      background-color: rgba(12, 74, 110, 0.86);
+      border-top-color: rgba(255, 255, 255, 0.55);
+    }
+    .theme-sky .prime-btn {
+      background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%);
+      border: 2px solid #38bdf8;
+      box-shadow: 0 4px 14px rgba(3, 105, 161, 0.35), inset 0 1px 0 #ffffff;
+    }
+    .theme-sky .prime-btn .prime-key-hint { color: #0284c7; }
+    .theme-sky .prime-btn .prime-num-label { color: #0c4a6e; }
+    .theme-sky .prime-btn:hover:not(:disabled) {
+      border-color: #ffffff;
+      box-shadow: 0 0 22px rgba(255, 255, 255, 0.75), inset 0 0 10px rgba(56, 189, 248, 0.3);
+    }
+    .theme-sky .prime-btn:active:not(:disabled),
+    .theme-sky .prime-btn.key-pressed:not(:disabled) {
+      transform: scale(0.91);
+      background: linear-gradient(180deg, #bae6fd 0%, #7dd3fc 100%);
+      border-color: #ffffff;
+      box-shadow: 0 0 28px rgba(255, 255, 255, 0.95);
+    }
+
+    /* 3. VOLCANO THEME (Red & Black Unified) */
+    .theme-volcano {
+      background-color: #090304;
+      background-image:
+        radial-gradient(circle at 50% 90%, rgba(239, 68, 68, 0.42) 0%, transparent 56%),
+        radial-gradient(circle at 20% 24%, rgba(249, 115, 22, 0.22) 0%, transparent 45%),
+        radial-gradient(rgba(251, 146, 60, 0.12) 1px, transparent 1px),
+        linear-gradient(180deg, #050203 0%, #1c0608 55%, #450a0a 100%);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 100% 100%;
+    }
+    .theme-volcano #top-header {
+      background-color: rgba(18, 4, 6, 0.94);
+      border-bottom-color: rgba(249, 115, 22, 0.38);
+    }
+    .theme-volcano #controls-dock {
+      background-color: rgba(15, 3, 5, 0.96);
+      border-top-color: rgba(239, 68, 68, 0.45);
+    }
+    .theme-volcano .prime-btn {
+      background: linear-gradient(180deg, #2b090c 0%, #120305 100%);
+      border: 2px solid rgba(249, 115, 22, 0.65);
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.25), inset 0 1px 0 rgba(251, 146, 60, 0.22);
+    }
+    .theme-volcano .prime-btn .prime-key-hint { color: #fb923c; }
+    .theme-volcano .prime-btn .prime-num-label { color: #fff7ed; }
+    .theme-volcano .prime-btn:hover:not(:disabled) {
+      border-color: #fbbf24;
+      box-shadow: 0 0 22px rgba(249, 115, 22, 0.55), inset 0 0 12px rgba(239, 68, 68, 0.3);
+    }
+    .theme-volcano .prime-btn:active:not(:disabled),
+    .theme-volcano .prime-btn.key-pressed:not(:disabled) {
+      transform: scale(0.91);
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.55) 0%, rgba(153, 27, 27, 0.4) 100%);
+      border-color: #fde047;
+      box-shadow: 0 0 30px rgba(251, 191, 36, 0.85);
+    }
+
+    /* Screen Shake Animation */
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-7px, 4px); }
+      40% { transform: translate(7px, -4px); }
+      60% { transform: translate(-5px, -3px); }
+      80% { transform: translate(5px, 3px); }
+    }
+    .shake-active {
+      animation: screenShake 0.28s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    /* Milestone & Boss Warning Celebration Banner */
+    @keyframes milestoneBurst {
+      0% { transform: translate(-50%, -40%) scale(0.5); opacity: 0; }
+      14% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+      82% { transform: translate(-50%, -50%) scale(1.0); opacity: 1; }
+      100% { transform: translate(-50%, -65%) scale(1.05); opacity: 0; }
+    }
+    .milestone-banner {
+      animation: milestoneBurst 1.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Heart & Card Glow Animations */
+    @keyframes popGlow {
+      0% { transform: scale(1); filter: brightness(1); }
+      40% { transform: scale(1.45); filter: brightness(1.7); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+    .pop-glow-anim {
+      animation: popGlow 0.55s ease-out forwards;
+    }
+
+    /* Tactile Tap Response Animation */
+    @keyframes tapPulse {
+      0% { transform: scale(0.93); filter: brightness(1.3); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+    .tap-feedback-active {
+      animation: tapPulse 0.16s ease-out;
+    }
+
+    /* Touch Ripple Ring */
+    @keyframes touchRippleAnim {
+      0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0.95; }
+      100% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+    }
+    .touch-ripple {
+      position: fixed;
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      border: 2.5px solid #22d3ee;
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.8);
+      pointer-events: none;
+      z-index: 9999;
+      animation: touchRippleAnim 0.38s ease-out forwards;
+    }
+
+    /* Unified Tactile Tap Response for All Buttons & Cards */
+    button,
+    .diff-card,
+    .prime-btn {
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: rgba(34, 211, 238, 0.3);
+    }
+    button:active:not(:disabled),
+    .diff-card:active {
+      transform: scale(0.95);
+      filter: brightness(1.18);
+    }
+
+    /* Prime Attack Button Base Styling */
+    .prime-btn {
+      position: relative;
+      transition: transform 0.05s ease, border-color 0.08s ease, box-shadow 0.08s ease, background 0.08s ease, filter 0.06s ease;
+    }
+    .prime-btn:disabled,
+    .prime-btn.stun-locked {
+      cursor: not-allowed !important;
+      background: linear-gradient(180deg, rgba(69, 10, 26, 0.9) 0%, rgba(30, 7, 16, 0.95) 100%) !important;
+      border-color: rgba(244, 63, 94, 0.75) !important;
+      box-shadow: 0 0 16px rgba(244, 63, 94, 0.35) !important;
+      opacity: 0.65;
+      transform: scale(0.96);
+    }
+    .prime-btn:disabled .prime-num-label,
+    .prime-btn.stun-locked .prime-num-label {
+      color: #fda4af !important;
+    }
+
+    /* Difficulty Selector Card */
+    .diff-card {
+      transition: transform 0.08s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    .diff-card.selected-easy {
+      border-color: #34d399;
+      background: linear-gradient(90deg, rgba(6, 78, 59, 0.88) 0%, rgba(15, 23, 42, 0.95) 100%);
+      box-shadow: 0 0 24px rgba(52, 211, 153, 0.4);
+    }
+    .diff-card.selected-normal {
+      border-color: #22d3ee;
+      background: linear-gradient(90deg, rgba(22, 78, 99, 0.88) 0%, rgba(15, 23, 42, 0.95) 100%);
+      box-shadow: 0 0 24px rgba(34, 211, 238, 0.4);
+    }
+    .diff-card.selected-hard {
+      border-color: #fb7185;
+      background: linear-gradient(90deg, rgba(136, 19, 55, 0.88) 0%, rgba(15, 23, 42, 0.95) 100%);
+      box-shadow: 0 0 24px rgba(244, 63, 94, 0.4);
+    }
+
+    /* Neon Glow Text Utilities */
+    .glow-cyan { text-shadow: 0 0 12px rgba(34, 211, 238, 0.75); }
+    .glow-magenta { text-shadow: 0 0 12px rgba(244, 63, 94, 0.85); }
+    .glow-gold { text-shadow: 0 0 16px rgba(251, 191, 36, 0.9); }
+    .glow-emerald { text-shadow: 0 0 16px rgba(16, 185, 129, 0.9); }
+  </style>
+</head>
+<body class="theme-neon">
+
+  <!-- ==================== TOP HUD BAR ==================== -->
+  <header id="top-header" class="w-full px-2.5 py-2 sm:px-5 sm:py-2.5 backdrop-blur-md border-b flex items-center justify-between gap-2 z-30 shrink-0 transition-colors">
+    <!-- Left: Quit, Pause & Brand -->
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <button id="btn-quit-to-title" type="button" onclick="returnToTitle()" class="hidden px-2 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-xs font-bold text-slate-300 transition flex items-center gap-1" title="終了してタイトルへ">
+        <span>◀</span><span class="hidden md:inline">終了</span>
+      </button>
+      <button id="btn-pause-game" type="button" onclick="pauseGame()" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/60 text-xs font-black text-amber-200 transition flex items-center gap-1" title="一時停止 (Esc / P)">
+        <span>⏸</span><span>一時停止</span>
+      </button>
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-br from-cyan-500 to-rose-500 p-[1.5px] shadow-md shrink-0">
+          <div class="w-full h-full bg-slate-950 rounded-[6.5px] flex items-center justify-center font-black text-cyan-300 text-sm sm:text-base">
+            斬
+          </div>
+        </div>
+        <div class="hidden sm:block">
+          <h1 class="font-black text-sm md:text-base tracking-wider text-white leading-none">
+            素因数分解スラッシュ
+          </h1>
+          <p class="font-cyber text-[9px] text-cyan-400 tracking-widest leading-none mt-0.5">PRIME SLASH</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right/Center: Live Gameplay HUD (Single-Row HP Hearts + All-Clear Cards + Coins) -->
+    <div id="hud-game-stats" class="hidden flex-1 items-center justify-end gap-2.5 sm:gap-4 md:gap-5 min-w-0">
+
+      <!-- 1. Single-Row HP Hearts -->
+      <div class="flex flex-col items-center shrink-0 min-w-0">
+        <div class="flex items-center flex-nowrap gap-0.5" id="hud-hearts-row" title="体力 (ハート1個=HP2)"></div>
+        <div class="flex items-center gap-1 mt-0.5 leading-none">
+          <span id="hud-hp-text" class="font-cyber text-[10px] sm:text-xs font-black text-rose-400">HP 10 / 20</span>
+        </div>
+      </div>
+
+      <!-- 2. All-Clear Card Slots -->
+      <div class="flex flex-col items-center shrink-0" title="全消しカード (防衛線突破時に自動発動し全ボール爆破)">
+        <div class="flex items-center gap-1" id="hud-cards-row"></div>
+        <div id="hud-cards-text" class="font-mono-num text-[9px] sm:text-[10px] font-bold text-amber-300 leading-none mt-0.5">
+          全消し 0/5
+        </div>
+      </div>
+
+      <!-- 3. Live Earned Coins -->
+      <div class="flex flex-col items-end shrink-0">
+        <div class="text-[9px] font-bold text-amber-300/80 leading-none">COINS</div>
+        <div id="hud-coins" class="font-cyber text-sm sm:text-base font-black text-amber-300 glow-gold leading-tight mt-0.5">
+          🪙 0
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ==================== MAIN VIEWPORT AREA ==================== -->
+  <main id="game-wrapper" class="relative flex-1 w-full max-w-4xl mx-auto flex flex-col min-h-0 overflow-hidden">
+
+    <!-- ==================== 1. TITLE & DIFFICULTY SCREEN ==================== -->
+    <section id="screen-title" class="absolute inset-0 z-20 flex flex-col items-center justify-center p-3 sm:p-5 overflow-y-auto">
+      <div class="w-full max-w-xl bg-slate-950/92 backdrop-blur-md border border-cyan-500/35 rounded-3xl p-4 sm:p-6 shadow-[0_0_50px_rgba(34,211,238,0.18)] text-center space-y-3 my-auto">
+
+        <!-- Logo Emblem -->
+        <div class="space-y-0.5">
+          <div class="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 text-[10px] sm:text-[11px] font-bold tracking-wider">
+            <span>⚡ RHYTHM × PRIME FACTORIZATION</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+            素因数分解<span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-300 to-rose-400">スラッシュ</span>
+          </h2>
+          <p class="font-cyber text-xs tracking-[0.25em] text-rose-400 font-bold">PRIME SLASH</p>
+        </div>
+
+        <!-- Tactical Rules -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 text-left text-xs text-slate-300 space-y-1.5">
+          <div class="font-extrabold text-cyan-300 flex items-center justify-between">
+            <span class="flex items-center gap-1.5"><span>⚔️</span><span>戦術ルール（コイン制＆11段階ランク評価）</span></span>
+            <button type="button" onclick="openRankModal()" class="px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 text-[10px] font-black transition">
+              🏆 ランク表
+            </button>
+          </div>
+          <ul class="space-y-1 text-[11px] text-slate-300 leading-relaxed pl-1">
+            <li>・防衛線に最も近いターゲットへ<strong class="text-rose-300">自動ロックオン</strong>。押し間違いミスで<strong class="text-rose-400">0.45秒硬直</strong>＆HP減少！</li>
+            <li>・撃破コイン：EASY <strong class="text-emerald-300">2</strong> / NORMAL <strong class="text-cyan-300">3</strong> / HARD <strong class="text-rose-300">5</strong> / BOSS <strong class="text-amber-300">50コイン</strong>（フィーバー中は「2」1回につき<strong class="text-amber-300">2コイン</strong>）。</li>
+            <li>・コンボ報酬：<strong class="text-amber-300">100</strong>(+20) / <strong class="text-amber-300">200</strong>(+50) / <strong class="text-amber-300">300コンボ</strong>(+150コイン)！<strong class="text-emerald-300">50h</strong>でHP回復、<strong class="text-amber-300">200b</strong>で全消し、<strong class="text-cyan-300">100f</strong>でフィーバー！</li>
+            <li>・<strong class="text-amber-300">30体撃破ごと</strong>に危険度+1上昇し、<strong class="text-amber-300">3s(3の倍数)の危険度終了時</strong>にBOSS出現！</li>
+          </ul>
+        </div>
+
+        <!-- Ultimate Gear Notice -->
+        <div id="title-equip-notice" class="hidden text-[11px] font-bold text-amber-200 bg-amber-950/75 border border-amber-400/50 rounded-xl px-3 py-2 text-left"></div>
+
+        <!-- Shop, Item Code & Equipment Bar -->
+        <div class="flex items-center justify-between gap-2 bg-slate-900/95 border border-amber-500/35 rounded-2xl px-3.5 py-2.5">
+          <div class="text-left">
+            <div class="text-[10px] font-bold text-slate-400 leading-none">所持コイン</div>
+            <div class="font-cyber text-base sm:text-lg font-black text-amber-300 glow-gold leading-tight mt-0.5">
+              🪙 <span id="title-player-coins">0</span> <span class="text-xs font-sans">コイン</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <button type="button" onclick="openShopModal('shop')" class="px-2.5 sm:px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-xs font-black transition flex items-center gap-1">
+              <span>🛒</span><span>ショップ</span>
+            </button>
+            <button type="button" onclick="openShopModal('code')" class="px-2.5 sm:px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 text-xs font-black transition flex items-center gap-1">
+              <span>🔑</span><span>コード</span>
+            </button>
+            <button type="button" onclick="openShopModal('equip')" class="px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-xs font-black transition flex items-center gap-1 relative">
+              <span>⚙️</span><span>装備</span>
+              <span id="title-equipped-badge" class="hidden -top-1.5 -right-1.5 absolute px-1.5 py-0.2 rounded-full bg-emerald-400 text-slate-950 font-cyber text-[9px] font-black">0</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Difficulty Selection Cards (EASY / NORMAL / HARD) -->
+        <div class="space-y-2 text-left">
+          <div class="text-xs font-extrabold text-slate-400 text-center">難易度を選択</div>
+
+          <!-- EASY -->
+          <button type="button" id="card-diff-easy" onclick="selectDifficulty('easy')" class="diff-card w-full rounded-2xl p-2.5 sm:p-3 bg-slate-900/90 border-2 border-emerald-500/35 hover:border-emerald-400 text-left flex items-center justify-between">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-cyber text-[10px] font-bold">EASY</span>
+                <span class="font-black text-sm sm:text-base text-white">イージー（2ボタン）</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">素数 <strong class="text-emerald-300 font-mono-num">2, 3</strong> / 素因数2〜4個（BOSSは15〜30個）</p>
+            </div>
+            <div class="text-right shrink-0 ml-2">
+              <div class="text-[10px] text-slate-400">撃破報酬</div>
+              <div class="font-cyber text-sm sm:text-base font-bold text-emerald-300">🪙 2</div>
+            </div>
+          </button>
+
+          <!-- NORMAL -->
+          <button type="button" id="card-diff-normal" onclick="selectDifficulty('normal')" class="diff-card selected-normal w-full rounded-2xl p-2.5 sm:p-3 bg-slate-900/90 border-2 border-cyan-500/40 hover:border-cyan-400 text-left flex items-center justify-between">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-cyber text-[10px] font-bold">NORMAL</span>
+                <span class="font-black text-sm sm:text-base text-white">ノーマル（4ボタン）</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">素数 <strong class="text-cyan-300 font-mono-num">2, 3, 5, 7</strong> / 素因数3〜5個（BOSSは15〜30個）</p>
+            </div>
+            <div class="text-right shrink-0 ml-2">
+              <div class="text-[10px] text-slate-400">撃破報酬</div>
+              <div class="font-cyber text-sm sm:text-base font-bold text-cyan-300">🪙 3</div>
+            </div>
+          </button>
+
+          <!-- HARD -->
+          <button type="button" id="card-diff-hard" onclick="selectDifficulty('hard')" class="diff-card w-full rounded-2xl p-2.5 sm:p-3 bg-slate-900/90 border-2 border-rose-500/35 hover:border-rose-400 text-left flex items-center justify-between">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-cyber text-[10px] font-bold">HARD</span>
+                <span class="font-black text-sm sm:text-base text-white">ハード（6ボタン）</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">素数 <strong class="text-rose-300 font-mono-num">2, 3, 5, 7, 11, 13</strong> / 素因数4〜6個（BOSSは15〜30個）</p>
+            </div>
+            <div class="text-right shrink-0 ml-2">
+              <div class="text-[10px] text-slate-400">撃破報酬</div>
+              <div class="font-cyber text-sm sm:text-base font-bold text-rose-300">🪙 5</div>
+            </div>
+          </button>
+        </div>
+
+        <!-- START Button -->
+        <button type="button" onclick="startGame(selectedDifficulty)" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-500 hover:from-cyan-300 hover:to-indigo-400 text-slate-950 font-cyber font-black text-lg sm:text-xl tracking-widest shadow-[0_0_25px_rgba(34,211,238,0.45)] active:scale-[0.98] transition">
+          START SLASH ⚔️
+        </button>
+
+      </div>
+    </section>
+
+    <!-- ==================== 2. ACTIVE PLAYFIELD (CANVAS + CONTROLS) ==================== -->
+    <section id="screen-play" class="hidden flex-1 flex flex-col min-h-0 w-full">
+
+      <!-- Canvas Container -->
+      <div id="canvas-container" class="relative flex-1 w-full min-h-0 overflow-hidden">
+        <canvas id="game-canvas" class="block w-full h-full touch-none"></canvas>
+
+        <!-- Difficulty, Defeated, DANGER LV & FEVER Indicator -->
+        <div class="absolute top-2.5 left-3 pointer-events-none flex flex-wrap items-center gap-1.5">
+          <span id="play-diff-badge" class="px-2 py-0.5 rounded-md bg-slate-950/85 border border-cyan-500/35 font-cyber text-[10px] sm:text-xs font-bold text-cyan-300">NORMAL</span>
+          <span id="play-defeated-badge" class="px-2 py-0.5 rounded-md bg-slate-950/85 border border-slate-700 text-[10px] sm:text-xs font-bold text-slate-300">撃破: 0</span>
+          <span id="play-danger-badge" class="px-2 py-0.5 rounded-md bg-slate-950/90 border border-slate-600/80 font-cyber text-[10px] sm:text-xs font-black text-slate-300">DANGER Lv.1</span>
+          <span id="play-fever-badge" class="hidden px-2.5 py-0.5 rounded-md bg-gradient-to-r from-amber-500 to-rose-500 border border-white font-cyber text-[10px] sm:text-xs font-black text-slate-950 shadow-[0_0_14px_rgba(251,191,36,0.9)] animate-pulse">🔥 FEVER 20.0s</span>
+        </div>
+
+        <!-- Dynamic Celebration / Warning Banner Overlay -->
+        <div id="banner-overlay" class="hidden absolute left-1/2 top-1/3 pointer-events-none z-20 w-[94%] max-w-md text-center">
+          <div id="banner-box" class="milestone-banner px-5 py-4 rounded-3xl bg-slate-950/92 border-2 border-emerald-400 shadow-[0_0_45px_rgba(16,185,129,0.85)]">
+            <div id="banner-title" class="font-cyber text-xl sm:text-2xl font-black text-amber-300 glow-gold tracking-wider">
+              50 COMBO!
+            </div>
+            <div id="banner-sub" class="font-cyber text-sm sm:text-lg font-black text-emerald-400 glow-emerald mt-1">
+              HP +2 RECOVERED!
+            </div>
+          </div>
+        </div>
+
+        <!-- Pause Overlay (Hides all numbers, provides Resume & Home) -->
+        <div id="pause-overlay" class="hidden absolute inset-0 z-30 bg-slate-950/96 backdrop-blur-xl flex items-center justify-center p-4">
+          <div class="w-full max-w-sm bg-slate-900 border-2 border-amber-400/60 rounded-3xl p-6 text-center shadow-[0_0_50px_rgba(251,191,36,0.25)] space-y-5">
+            <div class="space-y-1">
+              <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/40 font-cyber text-[11px] font-bold text-amber-300">
+                <span>⏸ GAME PAUSED</span>
+              </div>
+              <h3 class="text-2xl font-black text-white tracking-wider">一時停止中</h3>
+              <p class="text-xs text-slate-400">不正防止のため盤面の数字は非表示になっています</p>
+            </div>
+
+            <div class="space-y-2.5">
+              <button type="button" onclick="resumeGame()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 to-sky-500 hover:from-cyan-300 hover:to-sky-400 text-slate-950 font-black text-base shadow-lg transition">
+                ▶ 再開
+              </button>
+              <button type="button" onclick="returnToTitle()" class="w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-sm transition">
+                🏠 ホームに戻る
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Prime Weapon Buttons Dock -->
+      <div id="controls-dock" class="relative w-full backdrop-blur-md border-t px-2.5 py-2.5 sm:px-4 sm:py-3.5 shrink-0 z-20 transition-colors">
+        <!-- Stun Lockout Indicator Bar -->
+        <div id="stun-indicator" class="hidden mb-2 max-w-2xl mx-auto px-3 py-1 rounded-xl bg-rose-950/90 border border-rose-500/70 flex items-center justify-between gap-2">
+          <span class="font-cyber text-[11px] sm:text-xs font-black text-rose-300 tracking-wider animate-pulse">⚡ STUNNED（誤爆硬直中）</span>
+          <div class="flex-1 max-w-[160px] h-1.5 bg-slate-900 rounded-full overflow-hidden">
+            <div id="stun-progress-bar" class="h-full bg-rose-400" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <div id="prime-buttons-grid" class="grid grid-cols-4 gap-2 sm:gap-3 max-w-2xl mx-auto"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. RESULT / GAME OVER SCREEN ==================== -->
+    <section id="screen-result" class="hidden absolute inset-0 z-30 bg-slate-950/88 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+      <div class="w-full max-w-md bg-slate-900 border-2 border-cyan-500/45 rounded-3xl p-5 sm:p-6 text-center shadow-[0_0_60px_rgba(34,211,238,0.22)] space-y-3.5 my-auto">
+
+        <!-- "真" Emblem (Shown ONLY when 0 equipment/shop settings were active) -->
+        <div id="res-shin-emblem" class="hidden flex flex-col items-center justify-center pt-0.5">
+          <div class="px-5 py-1 rounded-2xl bg-gradient-to-r from-amber-500/20 via-rose-500/25 to-amber-500/20 border-2 border-amber-300/80 shadow-[0_0_24px_rgba(251,191,36,0.55)]">
+            <span class="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white via-amber-200 to-amber-500 tracking-widest">真</span>
+          </div>
+          <span class="text-[10px] font-bold text-amber-200/90 mt-1">完全無装備・純粋実力達成</span>
+        </div>
+
+        <div class="space-y-1">
+          <div id="res-diff-label" class="inline-block px-3 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 font-cyber text-xs font-bold text-cyan-300">
+            NORMAL MODE
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black text-white tracking-wide">終戦リザルト</h2>
+        </div>
+
+        <!-- Rank Evaluation Badge (11 Tiers: C ~ π based on Earned Coins) -->
+        <div class="py-0.5">
+          <div class="flex items-center justify-center gap-2 mb-0.5">
+            <span class="text-xs font-bold text-slate-400">総合評価ランク</span>
+            <button type="button" onclick="openRankModal()" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] font-bold text-cyan-300 transition">
+              🏆 ランク表
+            </button>
+          </div>
+          <div id="res-rank" class="font-cyber text-6xl sm:text-7xl font-black text-amber-400 glow-gold leading-none">
+            S
+          </div>
+          <div id="res-rank-range" class="font-mono-num text-[11px] font-bold text-slate-400 mt-1">
+            到達基準: 751 〜 1,000 コイン
+          </div>
+          <div id="res-rank-comment" class="text-xs sm:text-sm font-bold text-amber-200 mt-1">
+            神速の素因数分解マスター！
+          </div>
+          <div id="res-next-rank" class="text-[11px] font-bold text-cyan-300 mt-0.5">
+            次のランク「X」まであと 0 コイン
+          </div>
+        </div>
+
+        <!-- Coins Earned Highlight Box -->
+        <div class="bg-slate-950/85 border border-amber-400/45 rounded-2xl py-3 px-4 space-y-0.5 shadow-[0_0_25px_rgba(251,191,36,0.15)]">
+          <div class="text-[11px] font-bold text-amber-200/85">今回獲得コイン</div>
+          <div id="res-earned-coins" class="font-cyber text-3xl sm:text-4xl font-black text-amber-300 glow-gold leading-tight">
+            🪙 +0
+          </div>
+          <div id="res-total-coins" class="text-[11px] font-bold text-slate-300 pt-0.5">
+            現在の所持コイン：0 コイン
+          </div>
+        </div>
+
+        <!-- Combat Metrics Grid -->
+        <div class="grid grid-cols-3 gap-2 bg-slate-950/85 border border-slate-800 rounded-2xl p-2.5">
+          <div class="p-1.5 rounded-xl bg-slate-900/70">
+            <div class="text-[10px] font-bold text-slate-400">最大コンボ</div>
+            <div id="res-max-combo" class="font-cyber text-base sm:text-lg font-black text-amber-400 mt-0.5">0</div>
+          </div>
+          <div class="p-1.5 rounded-xl bg-slate-900/70">
+            <div class="text-[10px] font-bold text-slate-400">撃破 (通常/BOSS)</div>
+            <div id="res-defeated" class="font-cyber text-xs sm:text-sm font-black text-sky-300 mt-1">0 / 0</div>
+          </div>
+          <div class="p-1.5 rounded-xl bg-slate-900/70">
+            <div class="text-[10px] font-bold text-slate-400">正答率 / DANGER</div>
+            <div id="res-accuracy" class="font-cyber text-xs sm:text-sm font-black text-emerald-400 mt-1">100% / Lv.1</div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col sm:flex-row gap-2 pt-0.5">
+          <button type="button" onclick="restartGame()" class="flex-1 py-3 px-4 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-600 hover:from-cyan-300 hover:to-blue-500 text-slate-950 font-black text-sm shadow-lg transition">
+            もう一度プレイ
+          </button>
+          <button type="button" onclick="openShopModal('shop')" class="py-3 px-4 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-black text-sm transition">
+            🛒 ショップ/装備
+          </button>
+          <button type="button" onclick="returnToTitle()" class="py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm transition">
+            タイトルへ
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== 4. SHOP, CODE INPUT & EQUIPMENT MODAL ==================== -->
+    <section id="shop-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
+      <div class="w-full max-w-lg bg-slate-900 border-2 border-cyan-500/45 rounded-3xl p-4 sm:p-6 shadow-[0_0_60px_rgba(34,211,238,0.25)] flex flex-col max-h-[90dvh] space-y-3.5">
+
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3 shrink-0">
+          <div>
+            <h3 class="font-black text-lg sm:text-xl text-white flex items-center gap-2">
+              <span>⚔️</span><span>武装ショップ ＆ 装備設定</span>
+            </h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">
+              所持コイン: 🪙 <strong id="modal-player-coins" class="font-cyber text-amber-300 text-sm">0</strong> <span class="text-amber-300 font-bold text-[10px]">コイン</span>
+            </p>
+          </div>
+          <button type="button" onclick="closeShopModal()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 font-black text-base flex items-center justify-center transition">
+            ✕
+          </button>
+        </div>
+
+        <!-- Tabs -->
+        <div class="grid grid-cols-3 gap-1.5 bg-slate-950 p-1.5 rounded-2xl border border-slate-800 shrink-0">
+          <button type="button" id="tab-btn-shop" onclick="switchShopTab('shop')" class="py-2 rounded-xl font-black text-xs transition bg-amber-500 text-slate-950">
+            🛒 ショップ購入
+          </button>
+          <button type="button" id="tab-btn-code" onclick="switchShopTab('code')" class="py-2 rounded-xl font-black text-xs transition text-slate-400 hover:text-white">
+            🔑 コード入力
+          </button>
+          <button type="button" id="tab-btn-equip" onclick="switchShopTab('equip')" class="py-2 rounded-xl font-black text-xs transition text-slate-400 hover:text-white">
+            ⚙️ 装備設定
+          </button>
+        </div>
+
+        <!-- Issued Code Notification Banner -->
+        <div id="shop-issued-code-box" class="hidden bg-gradient-to-r from-amber-950/90 to-slate-900 border-2 border-amber-400 rounded-2xl p-3 text-left space-y-1.5 shrink-0">
+          <div class="flex items-center justify-between">
+            <span id="issued-code-item-name" class="text-xs font-black text-amber-300">アイテム入手＆装備完了！</span>
+            <button type="button" onclick="copyIssuedCode()" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] transition">
+              📋 コードをコピー
+            </button>
+          </div>
+          <div class="flex items-center justify-between bg-slate-950/90 rounded-xl px-3 py-2 border border-amber-500/30">
+            <span class="text-[11px] text-slate-400 font-bold">受取数字コード：</span>
+            <span id="issued-code-value" class="font-cyber text-xl sm:text-2xl font-black text-cyan-300 tracking-widest glow-cyan">0000000</span>
+          </div>
+          <p id="issued-code-hint" class="text-[10px] text-amber-200/85">※次回以降はこの数字コードを「コード入力」で入れると受け取れます。</p>
+        </div>
+
+        <!-- Tab 1: SHOP LIST -->
+        <div id="shop-panel-shop" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
+
+        <!-- Tab 2: CODE INPUT -->
+        <div id="shop-panel-code" class="hidden flex-1 overflow-y-auto space-y-4 py-1">
+          <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="text-xs font-extrabold text-cyan-300">🔑 アイテム数字コード入力</div>
+            <p class="text-[11px] text-slate-400 leading-relaxed">
+              ショップ購入時に発行された数字コードを入力すると、アイテムを受け取り即座に装備します。（※段階強化は Lv.1 → Lv.2 → Lv.3 の順に解放が必要です）
+            </p>
+            <div class="flex gap-2">
+              <input
+                type="text"
+                id="item-code-input"
+                inputmode="numeric"
+                maxlength="16"
+                placeholder="数字コードを入力"
+                class="font-cyber flex-1 min-w-0 px-3.5 py-3 text-lg sm:text-xl font-black text-center bg-slate-900 border-2 border-cyan-500/40 rounded-xl text-white focus:outline-none focus:border-cyan-400"
+              />
+              <button type="button" onclick="redeemItemCode()" class="px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-500 hover:from-cyan-300 hover:to-sky-400 text-slate-950 font-black text-sm shrink-0 transition">
+                受け取る
+              </button>
+            </div>
+            <div id="code-redeem-feedback" class="hidden text-xs font-bold rounded-xl p-2.5"></div>
+          </div>
+        </div>
+
+        <!-- Tab 3: EQUIPMENT SETTINGS -->
+        <div id="shop-panel-equip" class="hidden flex-1 overflow-y-auto space-y-3 pr-1">
+          <!-- Ultimate Gear Exclusive Rule Warning -->
+          <div class="bg-amber-950/60 border border-amber-400/50 rounded-xl p-2.5 text-[11px] text-amber-200 leading-relaxed">
+            ⚠️ <strong>「最強装備」の重要制約：</strong>最強装備を有効化するには、<strong>他のすべての装備設定を無効化（解除）</strong>する必要があります。また、最強装備は<strong>NORMAL / HARD 専用</strong>です。
+          </div>
+
+          <!-- Current Status Summary -->
+          <div class="grid grid-cols-2 gap-2 bg-slate-950/90 border border-emerald-500/30 rounded-2xl p-3 text-xs">
+            <div>
+              <span class="text-slate-400 text-[10px] block">初期HP / HP上限</span>
+              <strong id="equip-stat-hp" class="font-cyber text-rose-400 text-sm">10 / 20</strong>
+            </div>
+            <div>
+              <span class="text-slate-400 text-[10px] block">初期カード / 上限</span>
+              <strong id="equip-stat-cards" class="font-cyber text-amber-300 text-sm">0 / 5 枚</strong>
+            </div>
+            <div>
+              <span class="text-slate-400 text-[10px] block">回復 / カード必要コンボ</span>
+              <strong id="equip-stat-combo" class="font-cyber text-cyan-300 text-sm">50h / 200b</strong>
+            </div>
+            <div>
+              <span class="text-slate-400 text-[10px] block">回復量 / カード獲得量</span>
+              <strong id="equip-stat-reward" class="font-cyber text-emerald-300 text-sm">+2 HP / +1 枚</strong>
+            </div>
+          </div>
+
+          <div id="equip-feedback-banner" class="hidden text-xs font-bold rounded-xl p-2.5 bg-rose-950/85 border border-rose-500/60 text-rose-200"></div>
+
+          <div id="equip-items-list" class="space-y-2"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== 5. RANK TIER TABLE MODAL ==================== -->
+    <section id="rank-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
+      <div class="w-full max-w-md bg-slate-900 border-2 border-amber-400/55 rounded-3xl p-4 sm:p-6 shadow-[0_0_60px_rgba(251,191,36,0.25)] flex flex-col max-h-[88dvh] space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3 shrink-0">
+          <div>
+            <h3 class="font-black text-lg sm:text-xl text-white flex items-center gap-2">
+              <span>🏆</span><span>ランク評価基準表（獲得コイン）</span>
+            </h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">1プレイで獲得した合計コイン数に応じて11段階で判定されます</p>
+          </div>
+          <button type="button" onclick="closeRankModal()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 font-black text-base flex items-center justify-center transition">
+            ✕
+          </button>
+        </div>
+
+        <div id="rank-table-list" class="flex-1 overflow-y-auto space-y-1.5 pr-1"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. GLOBAL TOUCH VISUAL FEEDBACK
+    // =========================================================================
+    function spawnTouchRipple(x, y) {
+      try {
+        const el = document.createElement('div');
+        el.className = 'touch-ripple';
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        document.body.appendChild(el);
+        setTimeout(() => {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 400);
+      } catch (e) {}
+    }
+
+    document.addEventListener('pointerdown', (e) => {
+      const interactive = e.target.closest('button, .diff-card');
+      if (interactive && !interactive.disabled) {
+        interactive.classList.remove('tap-feedback-active');
+        void interactive.offsetWidth;
+        interactive.classList.add('tap-feedback-active');
+        spawnTouchRipple(e.clientX, e.clientY);
+      }
+    }, { passive: true });
+
+    // =========================================================================
+    // 2. SILENT AUDIO ENGINE (ALL SOUNDS REMOVED)
+    // =========================================================================
+    const sound = {
+      init() {},
+      startBeat() {},
+      stopBeat() {},
+      playSlash() {},
+      playDestroy() {},
+      playMilestoneFanfare() {},
+      playAllClearBlast() {},
+      playBossWarning() {},
+      playMiss() {},
+      playStunTick() {},
+      playDamage() {},
+      playUiTap() {}
+    };
+
+    // =========================================================================
+    // 3. 11-TIER COIN RANK DEFINITIONS (C ~ π) & RANK MODAL
+    // =========================================================================
+    const RANK_TIERS = [
+      { rank: 'π', min: 10001, max: Infinity, rangeText: '10,001 〜', color: '#f43f5e', glow: 'glow-magenta', comment: '【円周率領域】超越的な素因数分解の極致！' },
+      { rank: 'Σ', min: 5001, max: 10000, rangeText: '5,001 〜 10,000', color: '#fbbf24', glow: 'glow-gold', comment: '【総和領域】圧倒的戦果を積み上げた伝説の剣士！' },
+      { rank: 'Ω', min: 3001, max: 5000, rangeText: '3,001 〜 5,000', color: '#f59e0b', glow: 'glow-gold', comment: '【終極領域】限界を突破した神域のスラッシャー！' },
+      { rank: 'α', min: 2501, max: 3000, rangeText: '2,501 〜 3,000', color: '#fb923c', glow: 'glow-gold', comment: '【α領域】極めて高い精密さと瞬発力の持ち主！' },
+      { rank: 'β', min: 2001, max: 2500, rangeText: '2,001 〜 2,500', color: '#fde047', glow: 'glow-gold', comment: '【β領域】高難度コンボを自在に操る熟練者！' },
+      { rank: 'θ', min: 1501, max: 2000, rangeText: '1,501 〜 2,000', color: '#38bdf8', glow: 'glow-cyan', comment: '【θ領域】鋭い数覚でターゲットを次々と両断！' },
+      { rank: 'X', min: 1001, max: 1500, rangeText: '1,001 〜 1,500', color: '#22d3ee', glow: 'glow-cyan', comment: '【未知領域 X】限界の一歩先へ踏み込んだ実力者！' },
+      { rank: 'S', min: 751, max: 1000, rangeText: '751 〜 1,000', color: '#fbbf24', glow: 'glow-gold', comment: '神速の素因数分解マスター！' },
+      { rank: 'A', min: 501, max: 750, rangeText: '501 〜 750', color: '#60a5fa', glow: 'glow-cyan', comment: '見事な斬撃リズムと素早い判断力！' },
+      { rank: 'B', min: 201, max: 500, rangeText: '201 〜 500', color: '#34d399', glow: 'glow-emerald', comment: '安定した素因数分解！さらに上を目指そう！' },
+      { rank: 'C', min: 0, max: 200, rangeText: '0 〜 200', color: '#cbd5e1', glow: '', comment: 'まずは小さな素数「2・3・5」から確実に斬ろう！' }
+    ];
+
+    function evaluateCoinRank(coins) {
+      for (let i = 0; i < RANK_TIERS.length; i++) {
+        const tier = RANK_TIERS[i];
+        if (coins >= tier.min && coins <= tier.max) {
+          const nextTier = i > 0 ? RANK_TIERS[i - 1] : null;
+          return { tier, nextTier };
+        }
+      }
+      return { tier: RANK_TIERS[RANK_TIERS.length - 1], nextTier: RANK_TIERS[RANK_TIERS.length - 2] };
+    }
+
+    function openRankModal() {
+      const list = document.getElementById('rank-table-list');
+      list.innerHTML = RANK_TIERS.map((t) => `
+        <div class="flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-950/90 border border-slate-800">
+          <div class="flex items-center gap-3">
+            <span class="font-cyber text-xl sm:text-2xl font-black w-8 text-center" style="color: ${t.color}">${t.rank}</span>
+            <span class="text-xs text-slate-300 font-bold">${t.comment}</span>
+          </div>
+          <div class="font-mono-num text-xs sm:text-sm font-black text-amber-300 shrink-0 ml-2">
+            🪙 ${t.rangeText}
+          </div>
+        </div>
+      `).join('');
+      document.getElementById('rank-modal').classList.remove('hidden');
+    }
+
+    function closeRankModal() {
+      document.getElementById('rank-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 4. SHOP ITEMS, CODES, EQUIPMENT & VISUAL THEMES
+    // =========================================================================
+    const SHOP_ITEMS = [
+      {
+        id: 'hp_boost_1',
+        name: 'HP増強 Lv.1',
+        level: 'Lv.1',
+        price: 700,
+        code: '1182049',
+        requires: null,
+        category: 'gear',
+        desc: '出撃時の初期HPを +2（10 → 12）上昇させます。'
+      },
+      {
+        id: 'hp_boost_2',
+        name: 'HP増強 Lv.2',
+        level: 'Lv.2',
+        price: 2500,
+        code: '4829104',
+        requires: 'hp_boost_1',
+        category: 'gear',
+        desc: '出撃時の初期HPを +4（10 → 14）上昇させます。'
+      },
+      {
+        id: 'hp_boost_3',
+        name: 'HP増強 Lv.3',
+        level: 'Lv.3',
+        price: 5500,
+        code: '9305712',
+        requires: 'hp_boost_2',
+        category: 'gear',
+        desc: '出撃時の初期HPを +6（10 → 16）上昇させます。'
+      },
+      {
+        id: 'hp_cap_1',
+        name: 'HP増加 Lv.1',
+        level: 'Lv.1',
+        price: 1800,
+        code: '4713316',
+        requires: null,
+        category: 'gear',
+        desc: 'HP上限を 20 → 22 に拡張します。'
+      },
+      {
+        id: 'hp_cap_2',
+        name: 'HP増加 Lv.2',
+        level: 'Lv.2',
+        price: 4500,
+        code: '9898102',
+        requires: 'hp_cap_1',
+        category: 'gear',
+        desc: 'HP上限を 20 → 24 に拡張します。'
+      },
+      {
+        id: 'start_card_1',
+        name: '爆発カード初期配布 Lv.1',
+        level: 'Lv.1',
+        price: 8500,
+        code: '7531908',
+        requires: null,
+        category: 'gear',
+        desc: '出撃時に全消しカードを 1枚 初期配布します。'
+      },
+      {
+        id: 'start_card_2',
+        name: '爆発カード初期配布 Lv.2',
+        level: 'Lv.2',
+        price: 18000,
+        code: '3719410',
+        requires: 'start_card_1',
+        category: 'gear',
+        desc: '出撃時に全消しカードを 2枚 初期配布します。'
+      },
+      {
+        id: 'defense_shield',
+        name: '防衛線軽減',
+        level: '-',
+        price: 3200,
+        code: '6410295',
+        requires: null,
+        category: 'gear',
+        desc: '防衛線突破時の基本HP減少量を 2 → 1 に軽減します。'
+      },
+      {
+        id: 'combo_guard',
+        name: 'コンボ保護',
+        level: '-',
+        price: 35000,
+        code: '8294613',
+        requires: null,
+        category: 'gear',
+        desc: '1プレイにつき3回まで、押し間違い時のコンボ途切れ・硬直・ダメージを無効化します。'
+      },
+      {
+        id: 'combo_reduce',
+        name: 'コンボ減少',
+        level: '-',
+        price: 35000,
+        code: '5284643',
+        requires: null,
+        category: 'gear',
+        desc: '必要コンボを 40h / 120b に短縮！（代償：HP上限16・カード上限4枚）'
+      },
+      {
+        id: 'exp_growth',
+        name: '指数関数上昇',
+        level: '-',
+        price: 25000,
+        code: '6194666',
+        requires: null,
+        category: 'gear',
+        desc: '初期HP 2・必要コンボ 100h / 300b に変化する代わりに、HP回復 +8・カード +2枚 獲得！'
+      },
+      {
+        id: 'fever_mode',
+        name: 'フィーバー導入',
+        level: '-',
+        price: 8000,
+        code: '9901210',
+        requires: null,
+        category: 'gear',
+        desc: '100f到達で20秒間フィーバー発動！2の累乗のみ大量出現＆「2」押下ごとに2コイン！'
+      },
+      {
+        id: 'ultimate_gear',
+        name: '最強装備',
+        level: '-',
+        price: 500000000,
+        code: '1396104719470',
+        requires: null,
+        category: 'gear',
+        desc: '【NORMAL/HARD専用・他装備全解除必須】初期HP18・上限40・必要コンボ40h/140b・回復+8・カード+2枚！'
+      },
+      {
+        id: 'theme_sky',
+        name: '青空背景',
+        level: '-',
+        price: 1500,
+        code: '4614',
+        requires: null,
+        category: 'theme',
+        desc: '青と白を基調とした爽快な大空デザイン（背景・ボタン・ボール統一変化）。'
+      },
+      {
+        id: 'theme_volcano',
+        name: '火山背景',
+        level: '-',
+        price: 1500,
+        code: '1098',
+        requires: null,
+        category: 'theme',
+        desc: '赤と黒を基調とした灼熱の火山デザイン（背景・ボタン・ボール統一変化）。'
+      },
+      {
+        id: 'bgm_custom_slot',
+        name: 'BGMカスタム枠（準備中）',
+        level: '-',
+        price: 0,
+        code: '',
+        requires: null,
+        category: 'bgm_placeholder',
+        desc: 'GarageBand制作BGM用の予約スロットです（現在準備中・空欄枠）。'
+      }
+    ];
+
+    const STORAGE_KEY = 'prime_slash_save_v4';
+    let saveState = {
+      coins: 0,
+      unlocked: [],
+      equipped: []
+    };
+
+    function loadSaveState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          saveState.coins = Number(parsed.coins) || 0;
+          saveState.unlocked = Array.isArray(parsed.unlocked) ? parsed.unlocked : [];
+          saveState.equipped = Array.isArray(parsed.equipped) ? parsed.equipped : [];
+        }
+      } catch (e) {}
+    }
+
+    function persistSaveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saveState));
+      } catch (e) {}
+    }
+
+    function applyVisualTheme() {
+      const body = document.body;
+      body.classList.remove('theme-neon', 'theme-sky', 'theme-volcano');
+      if (saveState.equipped.includes('theme_sky')) {
+        body.classList.add('theme-sky');
+      } else if (saveState.equipped.includes('theme_volcano')) {
+        body.classList.add('theme-volcano');
+      } else {
+        body.classList.add('theme-neon');
+      }
+    }
+
+    function getActiveThemeKey() {
+      if (saveState.equipped.includes('theme_sky')) return 'sky';
+      if (saveState.equipped.includes('theme_volcano')) return 'volcano';
+      return 'neon';
+    }
+
+    function computeLoadoutStats(diffKey) {
+      const eq = new Set(saveState.equipped);
+      let startHp = 10;
+      let maxHp = 20;
+      let startCards = 0;
+      let maxCards = 5;
+      let hInterval = 50;
+      let bInterval = 200;
+      let fInterval = 100;
+      let healAmount = 2;
+      let cardGain = 1;
+      let breachBaseDmg = 2;
+      let comboGuardCharges = 0;
+      let feverEnabled = false;
+      let ultimateActive = false;
+
+      if (eq.has('ultimate_gear') && (diffKey === 'normal' || diffKey === 'hard')) {
+        ultimateActive = true;
+        startHp = 18;
+        maxHp = 40;
+        hInterval = 40;
+        bInterval = 140;
+        healAmount = 8;
+        cardGain = 2;
+        return {
+          startHp, maxHp, startCards, maxCards,
+          hInterval, bInterval, fInterval,
+          healAmount, cardGain, breachBaseDmg,
+          comboGuardCharges, feverEnabled, ultimateActive
+        };
+      }
+
+      if (eq.has('hp_boost_3')) startHp += 6;
+      else if (eq.has('hp_boost_2')) startHp += 4;
+      else if (eq.has('hp_boost_1')) startHp += 2;
+
+      if (eq.has('hp_cap_2')) maxHp = 24;
+      else if (eq.has('hp_cap_1')) maxHp = 22;
+
+      if (eq.has('start_card_2')) startCards = 2;
+      else if (eq.has('start_card_1')) startCards = 1;
+
+      if (eq.has('defense_shield')) breachBaseDmg = 1;
+      if (eq.has('combo_guard')) comboGuardCharges = 3;
+
+      if (eq.has('combo_reduce')) {
+        hInterval = 40;
+        bInterval = 120;
+        maxHp = Math.min(maxHp, 16);
+        maxCards = 4;
+      }
+
+      if (eq.has('exp_growth')) {
+        startHp = 2;
+        hInterval = 100;
+        bInterval = 300;
+        healAmount = 8;
+        cardGain = 2;
+      }
+
+      if (eq.has('fever_mode')) {
+        feverEnabled = true;
+      }
+
+      startHp = Math.min(startHp, maxHp);
+      startCards = Math.min(startCards, maxCards);
+
+      return {
+        startHp, maxHp, startCards, maxCards,
+        hInterval, bInterval, fInterval,
+        healAmount, cardGain, breachBaseDmg,
+        comboGuardCharges, feverEnabled, ultimateActive
+      };
+    }
+
+    function updateTitleCoinsAndBadge() {
+      document.getElementById('title-player-coins').textContent = saveState.coins.toLocaleString();
+      const modalCoins = document.getElementById('modal-player-coins');
+      if (modalCoins) modalCoins.textContent = saveState.coins.toLocaleString();
+
+      const count = saveState.equipped.length;
+      const badge = document.getElementById('title-equipped-badge');
+      if (count > 0) {
+        badge.textContent = count;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      const notice = document.getElementById('title-equip-notice');
+      if (saveState.equipped.includes('ultimate_gear')) {
+        notice.classList.remove('hidden');
+        notice.innerHTML = '👑 <strong>最強装備 有効中：</strong>NORMAL / HARD モードで真価を発揮します（EASYでは無効）。';
+      } else {
+        notice.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 5. SHOP, CODE & EQUIPMENT MODAL LOGIC
+    // =========================================================================
+    let lastIssuedCode = '';
+
+    function openShopModal(tab = 'shop') {
+      updateTitleCoinsAndBadge();
+      document.getElementById('shop-issued-code-box').classList.add('hidden');
+      document.getElementById('code-redeem-feedback').classList.add('hidden');
+      document.getElementById('equip-feedback-banner').classList.add('hidden');
+      document.getElementById('shop-modal').classList.remove('hidden');
+      switchShopTab(tab);
+    }
+
+    function closeShopModal() {
+      document.getElementById('shop-modal').classList.add('hidden');
+      updateTitleCoinsAndBadge();
+      applyVisualTheme();
+    }
+
+    function switchShopTab(tab) {
+      const tabs = ['shop', 'code', 'equip'];
+      tabs.forEach((t) => {
+        const btn = document.getElementById(`tab-btn-${t}`);
+        const panel = document.getElementById(`shop-panel-${t}`);
+        if (t === tab) {
+          panel.classList.remove('hidden');
+          btn.className = 'py-2 rounded-xl font-black text-xs transition bg-amber-500 text-slate-950';
+        } else {
+          panel.classList.add('hidden');
+          btn.className = 'py-2 rounded-xl font-black text-xs transition text-slate-400 hover:text-white';
+        }
+      });
+
+      if (tab === 'shop') renderShopList();
+      if (tab === 'equip') renderEquipList();
+    }
+
+    function renderShopList() {
+      const container = document.getElementById('shop-panel-shop');
+      container.innerHTML = SHOP_ITEMS.map((item) => {
+        if (item.category === 'bgm_placeholder') {
+          return `
+            <div class="p-3 rounded-2xl bg-slate-950/70 border border-dashed border-slate-700 flex items-center justify-between gap-2 opacity-75">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-black text-xs sm:text-sm text-slate-300">🎵 ${item.name}</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">${item.desc}</p>
+              </div>
+              <span class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-400 font-bold text-[11px] shrink-0">空欄枠</span>
+            </div>
+          `;
+        }
+
+        const owned = saveState.unlocked.includes(item.id);
+        const reqMet = !item.requires || saveState.unlocked.includes(item.requires);
+        const reqItem = item.requires ? SHOP_ITEMS.find((x) => x.id === item.requires) : null;
+        const canAfford = saveState.coins >= item.price;
+
+        let actionHtml = '';
+        if (owned) {
+          actionHtml = `
+            <div class="flex flex-col items-end gap-1 shrink-0">
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-black text-[11px]">入手済</span>
+              <span class="font-mono-num text-[10px] text-cyan-300">CODE: ${item.code}</span>
+            </div>
+          `;
+        } else if (!reqMet) {
+          actionHtml = `
+            <div class="text-right shrink-0">
+              <span class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-400 font-bold text-[10px] block">🔒 ${reqItem ? reqItem.name : ''} 必要</span>
+            </div>
+          `;
+        } else {
+          actionHtml = `
+            <button type="button" onclick="buyShopItem('${item.id}')" ${canAfford ? '' : 'disabled'}
+              class="px-3 py-2 rounded-xl font-cyber font-black text-xs shrink-0 transition ${canAfford ? 'bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 shadow-md' : 'bg-slate-800 text-slate-500 border border-slate-700'}">
+              🪙 ${item.price.toLocaleString()}
+            </button>
+          `;
+        }
+
+        return `
+          <div class="p-3 rounded-2xl bg-slate-950/90 border border-slate-800 flex items-center justify-between gap-2.5">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-black text-xs sm:text-sm text-white">${item.name}</span>
+                ${item.level !== '-' ? `<span class="px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 font-cyber text-[10px] font-bold">${item.level}</span>` : ''}
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">${item.desc}</p>
+            </div>
+            ${actionHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function showIssuedCodeBanner(item) {
+      lastIssuedCode = item.code;
+      document.getElementById('issued-code-item-name').textContent = `「${item.name}」入手＆自動装備完了！`;
+      document.getElementById('issued-code-value').textContent = item.code;
+      document.getElementById('shop-issued-code-box').classList.remove('hidden');
+    }
+
+    function copyIssuedCode() {
+      if (!lastIssuedCode) return;
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = lastIssuedCode;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        document.getElementById('issued-code-hint').textContent = `✅ コード「${lastIssuedCode}」をクリップボードにコピーしました！`;
+      } catch (e) {}
+    }
+
+    function equipItemAuto(itemId) {
+      if (itemId === 'ultimate_gear') {
+        saveState.equipped = ['ultimate_gear'];
+        return;
+      }
+      saveState.equipped = saveState.equipped.filter((id) => id !== 'ultimate_gear');
+
+      if (itemId === 'theme_sky') {
+        saveState.equipped = saveState.equipped.filter((id) => id !== 'theme_volcano');
+      } else if (itemId === 'theme_volcano') {
+        saveState.equipped = saveState.equipped.filter((id) => id !== 'theme_sky');
+      }
+
+      if (!saveState.equipped.includes(itemId)) {
+        saveState.equipped.push(itemId);
+      }
+    }
+
+    function buyShopItem(itemId) {
+      const item = SHOP_ITEMS.find((x) => x.id === itemId);
+      if (!item || item.category === 'bgm_placeholder') return;
+      if (saveState.unlocked.includes(item.id)) return;
+      if (item.requires && !saveState.unlocked.includes(item.requires)) return;
+      if (saveState.coins < item.price) return;
+
+      saveState.coins -= item.price;
+      saveState.unlocked.push(item.id);
+      equipItemAuto(item.id);
+      persistSaveState();
+      applyVisualTheme();
+      updateTitleCoinsAndBadge();
+      renderShopList();
+      showIssuedCodeBanner(item);
+    }
+
+    function redeemItemCode() {
+      const inputEl = document.getElementById('item-code-input');
+      const fbEl = document.getElementById('code-redeem-feedback');
+      const code = (inputEl.value || '').trim();
+      fbEl.classList.remove('hidden');
+
+      if (!code) {
+        fbEl.className = 'text-xs font-bold rounded-xl p-2.5 bg-rose-950/85 border border-rose-500/60 text-rose-200';
+        fbEl.textContent = '⚠️ 数字コードを入力してください。';
+        return;
+      }
+
+      const item = SHOP_ITEMS.find((x) => x.code && x.code === code);
+      if (!item) {
+        fbEl.className = 'text-xs font-bold rounded-xl p-2.5 bg-rose-950/85 border border-rose-500/60 text-rose-200';
+        fbEl.textContent = '❌ 無効なコードです。数字をもう一度確認してください。';
+        return;
+      }
+
+      if (item.requires && !saveState.unlocked.includes(item.requires)) {
+        const reqItem = SHOP_ITEMS.find((x) => x.id === item.requires);
+        fbEl.className = 'text-xs font-bold rounded-xl p-2.5 bg-rose-950/85 border border-rose-500/60 text-rose-200';
+        fbEl.textContent = `🔒 先に「${reqItem ? reqItem.name : ''}」を解放する必要があります。`;
+        return;
+      }
+
+      if (!saveState.unlocked.includes(item.id)) {
+        saveState.unlocked.push(item.id);
+      }
+      equipItemAuto(item.id);
+      persistSaveState();
+      applyVisualTheme();
+      updateTitleCoinsAndBadge();
+      inputEl.value = '';
+
+      fbEl.className = 'text-xs font-bold rounded-xl p-2.5 bg-emerald-950/85 border border-emerald-500/60 text-emerald-200';
+      fbEl.textContent = `✅ 「${item.name}」を受け取り、装備を有効化しました！`;
+    }
+
+    function toggleEquipItem(itemId) {
+      const fb = document.getElementById('equip-feedback-banner');
+      fb.classList.add('hidden');
+
+      const isCurrentlyEquipped = saveState.equipped.includes(itemId);
+      if (isCurrentlyEquipped) {
+        saveState.equipped = saveState.equipped.filter((id) => id !== itemId);
+      } else {
+        if (itemId === 'ultimate_gear') {
+          if (saveState.equipped.length > 0) {
+            fb.classList.remove('hidden');
+            fb.textContent = '⚠️ 「最強装備」を有効化するには、先に他の装備をすべてOFF（解除）にしてください！';
+            return;
+          }
+          saveState.equipped.push('ultimate_gear');
+        } else {
+          if (saveState.equipped.includes('ultimate_gear')) {
+            fb.classList.remove('hidden');
+            fb.textContent = '⚠️ 「最強装備」が有効な間は他の装備を併用できません。先に最強装備をOFFにしてください。';
+            return;
+          }
+          if (itemId === 'theme_sky') {
+            saveState.equipped = saveState.equipped.filter((id) => id !== 'theme_volcano');
+          } else if (itemId === 'theme_volcano') {
+            saveState.equipped = saveState.equipped.filter((id) => id !== 'theme_sky');
+          }
+          saveState.equipped.push(itemId);
+        }
+      }
+
+      persistSaveState();
+      applyVisualTheme();
+      updateTitleCoinsAndBadge();
+      renderEquipList();
+    }
+
+    function renderEquipList() {
+      const stats = computeLoadoutStats(selectedDifficulty === 'easy' ? 'normal' : selectedDifficulty);
+      document.getElementById('equip-stat-hp').textContent = `${stats.startHp} / ${stats.maxHp}`;
+      document.getElementById('equip-stat-cards').textContent = `${stats.startCards} / ${stats.maxCards} 枚`;
+      document.getElementById('equip-stat-combo').textContent = `${stats.hInterval}h / ${stats.bInterval}b`;
+      document.getElementById('equip-stat-reward').textContent = `+${stats.healAmount} HP / +${stats.cardGain} 枚`;
+
+      const listEl = document.getElementById('equip-items-list');
+      const unlockedItems = SHOP_ITEMS.filter((it) => saveState.unlocked.includes(it.id));
+
+      if (unlockedItems.length === 0) {
+        listEl.innerHTML = `
+          <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 text-center text-xs text-slate-400">
+            まだ所持している装備・背景がありません。「ショップ購入」または「コード入力」から入手できます。
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = unlockedItems.map((item) => {
+        const active = saveState.equipped.includes(item.id);
+        return `
+          <div class="p-3 rounded-2xl bg-slate-950/90 border ${active ? 'border-emerald-400/70' : 'border-slate-800'} flex items-center justify-between gap-2.5">
+            <div class="min-w-0">
+              <div class="font-black text-xs sm:text-sm text-white">${item.name}</div>
+              <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">${item.desc}</p>
+            </div>
+            <button type="button" onclick="toggleEquipItem('${item.id}')"
+              class="px-3.5 py-2 rounded-xl font-cyber font-black text-xs shrink-0 transition ${active ? 'bg-emerald-400 text-slate-950 shadow-[0_0_15px_rgba(52,211,153,0.5)]' : 'bg-slate-800 text-slate-300 border border-slate-600'}">
+              ${active ? 'ON' : 'OFF'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. DIFFICULTY CONFIGURATIONS & GAME STATE
+    // =========================================================================
+    const DIFFICULTIES = {
+      easy: {
+        key: 'easy',
+        label: 'EASY',
+        primes: [2, 3],
+        keys: ['1', '2'],
+        minFactors: 2,
+        maxFactors: 4,
+        coinReward: 2,
+        baseSpeed: 64,
+        spawnInterval: 2.35,
+        badgeClass: 'px-2 py-0.5 rounded-md bg-emerald-950/90 border border-emerald-400/50 font-cyber text-[10px] sm:text-xs font-bold text-emerald-300'
+      },
+      normal: {
+        key: 'normal',
+        label: 'NORMAL',
+        primes: [2, 3, 5, 7],
+        keys: ['1', '2', '3', '4'],
+        minFactors: 3,
+        maxFactors: 5,
+        coinReward: 3,
+        baseSpeed: 74,
+        spawnInterval: 2.15,
+        badgeClass: 'px-2 py-0.5 rounded-md bg-cyan-950/90 border border-cyan-400/50 font-cyber text-[10px] sm:text-xs font-bold text-cyan-300'
+      },
+      hard: {
+        key: 'hard',
+        label: 'HARD',
+        primes: [2, 3, 5, 7, 11, 13],
+        keys: ['1', '2', '3', '4', '5', '6'],
+        minFactors: 4,
+        maxFactors: 6,
+        coinReward: 5,
+        baseSpeed: 84,
+        spawnInterval: 1.98,
+        badgeClass: 'px-2 py-0.5 rounded-md bg-rose-950/90 border border-rose-400/50 font-cyber text-[10px] sm:text-xs font-bold text-rose-300'
+      }
+    };
+
+    let selectedDifficulty = 'normal';
+
+    function selectDifficulty(diffKey) {
+      if (!DIFFICULTIES[diffKey]) return;
+      selectedDifficulty = diffKey;
+      ['easy', 'normal', 'hard'].forEach((k) => {
+        const card = document.getElementById(`card-diff-${k}`);
+        card.classList.remove('selected-easy', 'selected-normal', 'selected-hard');
+        if (k === diffKey) {
+          card.classList.add(`selected-${k}`);
+        }
+      });
+    }
+
+    const gameState = {
+      status: 'title', // 'title' | 'playing' | 'paused' | 'gameover'
+      difficulty: 'normal',
+      loadout: null,
+      unequippedRun: true,
+      hp: 10,
+      maxHp: 20,
+      cards: 0,
+      maxCards: 5,
+      comboGuardLeft: 0,
+      earnedCoins: 0,
+      combo: 0,
+      maxCombo: 0,
+      defeatedNormal: 0,
+      defeatedBoss: 0,
+      dangerLevel: 1,
+      bossPending: false,
+      bossActive: false,
+      correctHits: 0,
+      wrongHits: 0,
+      stunTimer: 0,
+      stunDuration: 0.45,
+      feverActive: false,
+      feverTimer: 0,
+      feverSpawnTimer: 0,
+      spawnTimer: 0,
+      lastFrameTime: 0,
+      targets: [],
+      particles: [],
+      slashEffects: [],
+      floatingTexts: []
+    };
+
+    // =========================================================================
+    // 7. CANVAS RESIZE & HUD RENDERING
+    // =========================================================================
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    let canvasWidth = 0;
+    let canvasHeight = 0;
+
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasWidth = Math.max(1, rect.width);
+      canvasHeight = Math.max(1, rect.height);
+      canvas.width = Math.floor(canvasWidth * dpr);
+      canvas.height = Math.floor(canvasHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    function createHeartSVG(state, animate, heartCount) {
+      const sizeClass = heartCount > 14
+        ? 'w-2.5 h-2.5 sm:w-3 sm:h-3'
+        : heartCount > 10
+          ? 'w-3 h-3 sm:w-3.5 sm:h-3.5'
+          : 'w-3.5 h-3.5 sm:w-4 sm:h-4';
+      const animClass = animate ? 'pop-glow-anim' : '';
+
+      if (state === 'full') {
+        return `
+          <svg viewBox="0 0 24 24" class="${sizeClass} ${animClass} text-rose-500 drop-shadow-[0_0_6px_rgba(244,63,94,0.85)] shrink-0">
+            <path fill="currentColor" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        `;
+      }
+      if (state === 'half') {
+        const uid = Math.random().toString(36).slice(2, 8);
+        return `
+          <svg viewBox="0 0 24 24" class="${sizeClass} ${animClass} shrink-0">
+            <defs>
+              <linearGradient id="halfHeart_${uid}" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="50%" stop-color="#f43f5e"/>
+                <stop offset="50%" stop-color="#334155"/>
+              </linearGradient>
+            </defs>
+            <path fill="url(#halfHeart_${uid})" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        `;
+      }
+      return `
+        <svg viewBox="0 0 24 24" class="${sizeClass} text-slate-700/80 shrink-0">
+          <path fill="currentColor" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+      `;
+    }
+
+    function renderHUD(animateHeart = false, animateCard = false) {
+      const totalHearts = Math.ceil(gameState.maxHp / 2);
+      const heartsRow = document.getElementById('hud-hearts-row');
+      let heartsHtml = '';
+      for (let i = 0; i < totalHearts; i++) {
+        const hpForSlot = gameState.hp - i * 2;
+        const st = hpForSlot >= 2 ? 'full' : hpForSlot === 1 ? 'half' : 'empty';
+        heartsHtml += createHeartSVG(st, animateHeart && hpForSlot > 0, totalHearts);
+      }
+      heartsRow.innerHTML = heartsHtml;
+      document.getElementById('hud-hp-text').textContent = `HP ${gameState.hp} / ${gameState.maxHp}`;
+
+      const cardsRow = document.getElementById('hud-cards-row');
+      let cardsHtml = '';
+      for (let i = 0; i < gameState.maxCards; i++) {
+        const filled = i < gameState.cards;
+        const anim = animateCard && i === gameState.cards - 1 ? 'pop-glow-anim' : '';
+        cardsHtml += `
+          <span class="${anim} inline-flex items-center justify-center w-3.5 h-4 sm:w-4 sm:h-5 rounded-[3px] text-[9px] font-black border ${filled ? 'bg-amber-400/25 border-amber-300 text-amber-300 shadow-[0_0_8px_rgba(251,191,36,0.75)]' : 'bg-slate-900/70 border-slate-700 text-slate-600'}">
+            💣
+          </span>
+        `;
+      }
+      cardsRow.innerHTML = cardsHtml;
+      document.getElementById('hud-cards-text').textContent = `全消し ${gameState.cards}/${gameState.maxCards}`;
+
+      document.getElementById('hud-coins').textContent = `🪙 ${gameState.earnedCoins.toLocaleString()}`;
+
+      const totalDef = gameState.defeatedNormal + gameState.defeatedBoss;
+      document.getElementById('play-defeated-badge').textContent = `撃破: ${totalDef}`;
+      const dangerBadge = document.getElementById('play-danger-badge');
+      dangerBadge.textContent = `DANGER Lv.${gameState.dangerLevel}`;
+      if (gameState.dangerLevel >= 4) {
+        dangerBadge.className = 'px-2 py-0.5 rounded-md bg-rose-950/90 border border-rose-400 font-cyber text-[10px] sm:text-xs font-black text-rose-300';
+      } else if (gameState.dangerLevel >= 2) {
+        dangerBadge.className = 'px-2 py-0.5 rounded-md bg-amber-950/90 border border-amber-400/70 font-cyber text-[10px] sm:text-xs font-black text-amber-300';
+      } else {
+        dangerBadge.className = 'px-2 py-0.5 rounded-md bg-slate-950/90 border border-slate-600/80 font-cyber text-[10px] sm:text-xs font-black text-slate-300';
+      }
+    }
+
+    function renderPrimeButtons(diffConfig) {
+      const grid = document.getElementById('prime-buttons-grid');
+      const count = diffConfig.primes.length;
+      if (count === 2) {
+        grid.className = 'grid grid-cols-2 gap-3 sm:gap-4 max-w-md mx-auto';
+      } else if (count === 4) {
+        grid.className = 'grid grid-cols-4 gap-2 sm:gap-3 max-w-2xl mx-auto';
+      } else {
+        grid.className = 'grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-2.5 max-w-2xl mx-auto';
+      }
+
+      grid.innerHTML = diffConfig.primes.map((p, idx) => `
+        <button
+          type="button"
+          id="prime-btn-${p}"
+          data-prime="${p}"
+          onclick="handlePrimeAttack(${p})"
+          class="prime-btn py-3 sm:py-4 rounded-2xl flex flex-col items-center justify-center"
+        >
+          <span class="prime-key-hint font-cyber text-[10px] font-bold leading-none mb-0.5">[${diffConfig.keys[idx]}]</span>
+          <span class="prime-num-label font-cyber text-2xl sm:text-3xl font-black leading-none">${p}</span>
+        </button>
+      `).join('');
+    }
+
+    function updatePrimeButtonsStunState(locked) {
+      const buttons = document.querySelectorAll('.prime-btn');
+      buttons.forEach((btn) => {
+        btn.disabled = locked;
+        if (locked) btn.classList.add('stun-locked');
+        else btn.classList.remove('stun-locked');
+      });
+      const stunBar = document.getElementById('stun-indicator');
+      if (locked) {
+        stunBar.classList.remove('hidden');
+      } else {
+        stunBar.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 8. VISUAL EFFECTS, BANNERS & SCREEN SHAKE
+    // =========================================================================
+    let bannerTimeout = null;
+
+    function triggerMilestoneBanner(title, subtitle, borderColor = 'border-emerald-400', shadowColor = 'rgba(16,185,129,0.85)') {
+      const overlay = document.getElementById('banner-overlay');
+      const box = document.getElementById('banner-box');
+      document.getElementById('banner-title').textContent = title;
+      document.getElementById('banner-sub').textContent = subtitle;
+      box.className = `milestone-banner px-5 py-4 rounded-3xl bg-slate-950/92 border-2 ${borderColor}`;
+      box.style.boxShadow = `0 0 45px ${shadowColor}`;
+
+      overlay.classList.remove('hidden');
+      box.classList.remove('milestone-banner');
+      void box.offsetWidth;
+      box.classList.add('milestone-banner');
+
+      if (bannerTimeout) clearTimeout(bannerTimeout);
+      bannerTimeout = setTimeout(() => {
+        overlay.classList.add('hidden');
+      }, 1950);
+    }
+
+    function triggerScreenShake() {
+      const wrapper = document.getElementById('game-wrapper');
+      wrapper.classList.remove('shake-active');
+      void wrapper.offsetWidth;
+      wrapper.classList.add('shake-active');
+    }
+
+    function spawnFloatingText(x, y, text, color = '#fbbf24', size = 18) {
+      gameState.floatingTexts.push({
+        x, y, text, color, size,
+        vy: -55,
+        alpha: 1.0,
+        life: 0.9
+      });
+    }
+
+    function spawnExplosionParticles(x, y, color, count = 18) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const speed = 70 + Math.random() * 210;
+        gameState.particles.push({
+          type: 'spark',
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          radius: 2.5 + Math.random() * 3.5,
+          color,
+          alpha: 1.0,
+          decay: 1.4 + Math.random() * 0.8
+        });
+      }
+    }
+
+    function spawnConfettiCelebration(x, y) {
+      const palette = ['#fbbf24', '#22d3ee', '#f43f5e', '#34d399', '#a78bfa', '#ffffff'];
+      for (let i = 0; i < 65; i++) {
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.4;
+        const speed = 130 + Math.random() * 320;
+        gameState.particles.push({
+          type: 'confetti',
+          x: x + (Math.random() - 0.5) * 80,
+          y: y + (Math.random() - 0.5) * 40,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 60,
+          w: 7 + Math.random() * 6,
+          h: 4 + Math.random() * 4,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 12,
+          color: palette[i % palette.length],
+          alpha: 1.0,
+          decay: 0.55 + Math.random() * 0.35
+        });
+      }
+    }
+
+    // =========================================================================
+    // 9. TARGET SPAWNING (NORMAL, BOSS 15~30 FACTORS, FEVER 2^1~2^8)
+    // =========================================================================
+    function createTargetEntity(isBoss = false, isFever = false) {
+      const diff = DIFFICULTIES[gameState.difficulty];
+      const theme = getActiveThemeKey();
+      const factors = [];
+      let bigVal = 1n;
+
+      if (isFever) {
+        const power = 1 + Math.floor(Math.random() * 8); // 2^1 ~ 2^8
+        for (let i = 0; i < power; i++) {
+          factors.push(2);
+          bigVal *= 2n;
+        }
+      } else if (isBoss) {
+        const factorCount = 15 + Math.floor(Math.random() * 16); // 15 ~ 30 prime factors
+        for (let i = 0; i < factorCount; i++) {
+          const p = diff.primes[Math.floor(Math.random() * diff.primes.length)];
+          factors.push(p);
+          bigVal *= BigInt(p);
+        }
+      } else {
+        const factorCount = diff.minFactors + Math.floor(Math.random() * (diff.maxFactors - diff.minFactors + 1));
+        for (let i = 0; i < factorCount; i++) {
+          const p = diff.primes[Math.floor(Math.random() * diff.primes.length)];
+          factors.push(p);
+          bigVal *= BigInt(p);
+        }
+      }
+
+      const radius = isBoss ? 56 : isFever ? 28 : 33;
+      const margin = radius + 16;
+      const x = isBoss
+        ? canvasWidth * 0.5
+        : margin + Math.random() * Math.max(20, canvasWidth - margin * 2);
+
+      const speedMult = Math.min(4.5, 1 + (gameState.dangerLevel - 1) * 0.28 + (gameState.defeatedNormal + gameState.defeatedBoss) * 0.004);
+      const vy = isBoss
+        ? Math.max(24, diff.baseSpeed * 0.42)
+        : isFever
+          ? diff.baseSpeed * 2.15
+          : diff.baseSpeed * speedMult * (0.92 + Math.random() * 0.18);
+
+      let fillColor = '#0f172a';
+      let strokeColor = '#22d3ee';
+      let textColor = '#ffffff';
+
+      if (isBoss) {
+        fillColor = '#3b0712';
+        strokeColor = '#fbbf24';
+        textColor = '#fde047';
+      } else if (isFever) {
+        fillColor = '#451a03';
+        strokeColor = '#fbbf24';
+        textColor = '#fef08a';
+      } else if (theme === 'sky') {
+        fillColor = '#ffffff';
+        strokeColor = '#0284c7';
+        textColor = '#0c4a6e';
+      } else if (theme === 'volcano') {
+        fillColor = '#1c0507';
+        strokeColor = '#f97316';
+        textColor = '#ffedd5';
+      }
+
+      return {
+        id: Math.random().toString(36).slice(2),
+        value: bigVal,
+        factors,
+        isBoss,
+        isFever,
+        x,
+        y: -radius - 10,
+        vy,
+        radius,
+        fillColor,
+        strokeColor,
+        textColor,
+        hitFlash: 0
+      };
+    }
+
+    function getLockedTarget() {
+      if (gameState.targets.length === 0) return null;
+      let lowest = gameState.targets[0];
+      for (let i = 1; i < gameState.targets.length; i++) {
+        if (gameState.targets[i].y > lowest.y) {
+          lowest = gameState.targets[i];
+        }
+      }
+      return lowest;
+    }
+
+    // =========================================================================
+    // 10. COMBAT, COMBO MILESTONES, FEVER & ALL-CLEAR CARD LOGIC
+    // =========================================================================
+    function awardCoins(amount, x, y, labelPrefix = '') {
+      if (amount <= 0) return;
+      gameState.earnedCoins += amount;
+      saveState.coins += amount;
+      persistSaveState();
+      renderHUD();
+      if (x !== null && y !== null) {
+        spawnFloatingText(x, y, `${labelPrefix}+${amount} 🪙`, '#fbbf24', 17);
+      }
+    }
+
+    function triggerAllClearCardBlast() {
+      if (gameState.cards <= 0) return;
+      gameState.cards -= 1;
+      triggerScreenShake();
+
+      const destroyedCount = gameState.targets.length;
+      const diff = DIFFICULTIES[gameState.difficulty];
+      let bonusCoins = 0;
+
+      gameState.targets.forEach((t) => {
+        spawnExplosionParticles(t.x, t.y, '#fbbf24', t.isBoss ? 36 : 16);
+        if (t.isBoss) {
+          gameState.defeatedBoss += 1;
+          gameState.bossActive = false;
+          bonusCoins += 50;
+          spawnConfettiCelebration(t.x, t.y);
+        } else if (!t.isFever) {
+          gameState.defeatedNormal += 1;
+          bonusCoins += diff.coinReward;
+        }
+      });
+
+      gameState.targets = [];
+      if (bonusCoins > 0) {
+        awardCoins(bonusCoins, canvasWidth * 0.5, canvasHeight * 0.48, '全消し爆破 ');
+      }
+      renderHUD(false, false);
+      triggerMilestoneBanner(
+        '💣 ALL-CLEAR CARD ACTIVATED!',
+        `防衛線を死守！ターゲット ${destroyedCount}体 一掃！`,
+        'border-amber-400',
+        'rgba(251,191,36,0.9)'
+      );
+    }
+
+    function startFeverMode() {
+      gameState.feverActive = true;
+      gameState.feverTimer = 20.0;
+      gameState.feverSpawnTimer = 0.05;
+
+      // Clear current non-boss targets cleanly so fever wave flows smoothly
+      gameState.targets = gameState.targets.filter((t) => t.isBoss);
+
+      const badge = document.getElementById('play-fever-badge');
+      badge.classList.remove('hidden');
+      badge.textContent = '🔥 FEVER 20.0s';
+
+      triggerMilestoneBanner(
+        '🔥 FEVER TIME (20 SECONDS)!',
+        '防衛線消滅！2の累乗を連打してコイン大量獲得！',
+        'border-amber-300',
+        'rgba(251,191,36,0.95)'
+      );
+    }
+
+    function endFeverMode() {
+      gameState.feverActive = false;
+      gameState.feverTimer = 0;
+      document.getElementById('play-fever-badge').classList.add('hidden');
+
+      const remaining = [];
+      gameState.targets.forEach((t) => {
+        if (t.isFever) {
+          spawnExplosionParticles(t.x, t.y, '#fbbf24', 14);
+        } else {
+          remaining.push(t);
+        }
+      });
+      gameState.targets = remaining;
+      triggerScreenShake();
+      triggerMilestoneBanner(
+        '💥 FEVER FINISHED!',
+        '全ターゲット爆破消滅！通常戦へ復帰！',
+        'border-cyan-400',
+        'rgba(34,211,238,0.85)'
+      );
+    }
+
+    function checkDefeatProgression(wasBoss) {
+      if (wasBoss) {
+        gameState.bossActive = false;
+        gameState.bossPending = false;
+        gameState.dangerLevel = Math.min(6, gameState.dangerLevel + 1);
+        triggerMilestoneBanner(
+          '🎊 BOSS DEFEATED! (+50 COINS)',
+          `撃破報酬 50コイン獲得！危険度 Lv.${gameState.dangerLevel} へ進行`,
+          'border-amber-400',
+          'rgba(251,191,36,0.95)'
+        );
+        return;
+      }
+
+      const totalDefeated = gameState.defeatedNormal + gameState.defeatedBoss;
+      if (totalDefeated > 0 && totalDefeated % 30 === 0) {
+        if (gameState.dangerLevel % 3 === 0 && !gameState.bossActive && !gameState.bossPending) {
+          gameState.bossPending = true;
+          triggerMilestoneBanner(
+            `⚠️ DANGER Lv.${gameState.dangerLevel} FINAL BOSS!`,
+            '素数15〜30個融合の超巨大BOSS接近中！',
+            'border-rose-500',
+            'rgba(244,63,94,0.9)'
+          );
+        } else {
+          gameState.dangerLevel = Math.min(6, gameState.dangerLevel + 1);
+          triggerMilestoneBanner(
+            `⚡ DANGER LEVEL UP -> Lv.${gameState.dangerLevel}`,
+            '落下速度＆被ダメージが増加！',
+            'border-amber-400',
+            'rgba(251,191,36,0.85)'
+          );
+        }
+      }
+    }
+
+    function onSuccessfulPrimeHit(target, prime) {
+      gameState.correctHits += 1;
+      gameState.combo += 1;
+      if (gameState.combo > gameState.maxCombo) {
+        gameState.maxCombo = gameState.combo;
+      }
+
+      gameState.slashEffects.push({
+        x: target.x,
+        y: target.y,
+        angle: (Math.random() - 0.5) * 1.4,
+        alpha: 1.0,
+        color: gameState.feverActive ? '#fbbf24' : '#22d3ee'
+      });
+
+      if (gameState.feverActive && prime === 2) {
+        awardCoins(2, target.x + 18, target.y - 16, 'FEVER ');
+      }
+
+      if (gameState.combo === 100) {
+        awardCoins(20, canvasWidth * 0.5, canvasHeight * 0.38, '100 COMBO BONUS ');
+        triggerMilestoneBanner('🔥 100 COMBO達成！', 'ボーナス +20 コイン獲得！', 'border-amber-400', 'rgba(251,191,36,0.9)');
+      } else if (gameState.combo === 200) {
+        awardCoins(50, canvasWidth * 0.5, canvasHeight * 0.38, '200 COMBO BONUS ');
+        triggerMilestoneBanner('⚡ 200 COMBO達成！', 'ボーナス +50 コイン獲得！', 'border-amber-400', 'rgba(251,191,36,0.95)');
+      } else if (gameState.combo === 300) {
+        awardCoins(150, canvasWidth * 0.5, canvasHeight * 0.38, '300 COMBO BONUS ');
+        triggerMilestoneBanner('👑 300 COMBO達成！', '超大ボーナス +150 コイン獲得！', 'border-rose-400', 'rgba(244,63,94,0.95)');
+      }
+
+      const lo = gameState.loadout;
+      let healAnim = false;
+      let cardAnim = false;
+      if (gameState.combo > 0 && gameState.combo % lo.hInterval === 0) {
+        const beforeHp = gameState.hp;
+        gameState.hp = Math.min(gameState.maxHp, gameState.hp + lo.healAmount);
+        healAnim = true;
+        spawnFloatingText(target.x, target.y - 34, `${gameState.combo}h! HP +${gameState.hp - beforeHp}`, '#34d399', 16);
+      }
+
+      if (gameState.combo > 0 && gameState.combo % lo.bInterval === 0) {
+        gameState.cards = Math.min(gameState.maxCards, gameState.cards + lo.cardGain);
+        cardAnim = true;
+        triggerMilestoneBanner(
+          `💣 ${gameState.combo}b CARD GET!`,
+          `全消しカード +${lo.cardGain}枚 獲得！`,
+          'border-amber-400',
+          'rgba(251,191,36,0.9)'
+        );
+      }
+
+      if (lo.feverEnabled && !gameState.feverActive && gameState.combo > 0 && gameState.combo % lo.fInterval === 0) {
+        startFeverMode();
+      }
+
+      target.value = target.value / BigInt(prime);
+      const idx = target.factors.indexOf(prime);
+      if (idx !== -1) target.factors.splice(idx, 1);
+      target.hitFlash = 1.0;
+
+      if (target.value === 1n) {
+        gameState.targets = gameState.targets.filter((t) => t.id !== target.id);
+        spawnExplosionParticles(target.x, target.y, target.strokeColor, target.isBoss ? 40 : 18);
+
+        if (target.isBoss) {
+          gameState.defeatedBoss += 1;
+          awardCoins(50, target.x, target.y, 'BOSS撃破 ');
+          spawnConfettiCelebration(target.x, target.y);
+          checkDefeatProgression(true);
+        } else if (target.isFever) {
+          // Fever coin already awarded per '2' slash
+        } else {
+          const diff = DIFFICULTIES[gameState.difficulty];
+          gameState.defeatedNormal += 1;
+          awardCoins(diff.coinReward, target.x, target.y);
+          checkDefeatProgression(false);
+        }
+      } else {
+        spawnExplosionParticles(target.x, target.y, '#22d3ee', 6);
+        spawnFloatingText(target.x - 16, target.y - 12, `÷${prime}`, '#67e8f9', 15);
+      }
+
+      renderHUD(healAnim, cardAnim);
+    }
+
+    function onWrongPrimeHit(target) {
+      if (gameState.feverActive) {
+        return;
+      }
+
+      gameState.wrongHits += 1;
+
+      if (gameState.comboGuardLeft > 0) {
+        gameState.comboGuardLeft -= 1;
+        spawnFloatingText(
+          target ? target.x : canvasWidth * 0.5,
+          target ? target.y - 24 : canvasHeight * 0.6,
+          `🛡️ コンボ保護発動 (残${gameState.comboGuardLeft})`,
+          '#38bdf8',
+          15
+        );
+        renderHUD();
+        return;
+      }
+
+      gameState.combo = 0;
+      gameState.stunTimer = gameState.stunDuration;
+      updatePrimeButtonsStunState(true);
+      triggerScreenShake();
+
+      const dmg = 1 + Math.floor((gameState.dangerLevel - 1) / 2);
+      gameState.hp = Math.max(0, gameState.hp - dmg);
+      spawnFloatingText(
+        target ? target.x : canvasWidth * 0.5,
+        target ? target.y - 24 : canvasHeight * 0.6,
+        `MISS! HP -${dmg}`,
+        '#f43f5e',
+        18
+      );
+      renderHUD();
+
+      if (gameState.hp <= 0) {
+        endGame();
+      }
+    }
+
+    function handlePrimeAttack(prime) {
+      if (gameState.status !== 'playing') return;
+      if (gameState.stunTimer > 0) return;
+
+      const btn = document.getElementById(`prime-btn-${prime}`);
+      if (btn) {
+        btn.classList.remove('key-pressed');
+        void btn.offsetWidth;
+        btn.classList.add('key-pressed');
+        setTimeout(() => btn.classList.remove('key-pressed'), 120);
+      }
+
+      if (gameState.feverActive) {
+        if (prime !== 2) return;
+        const locked = getLockedTarget();
+        if (!locked) return;
+        if (locked.value % 2n === 0n) {
+          onSuccessfulPrimeHit(locked, 2);
+        }
+        return;
+      }
+
+      const locked = getLockedTarget();
+      if (!locked) return;
+
+      const pBig = BigInt(prime);
+      if (locked.value % pBig === 0n) {
+        onSuccessfulPrimeHit(locked, prime);
+      } else {
+        onWrongPrimeHit(locked);
+      }
+    }
+
+    // =========================================================================
+    // 11. GAME FLOW (START, PAUSE, RESUME, RESTART, RESULT, TITLE)
+    // =========================================================================
+    let animFrameId = null;
+
+    function startGame(diffKey = selectedDifficulty) {
+      if (!DIFFICULTIES[diffKey]) diffKey = 'normal';
+      selectedDifficulty = diffKey;
+      const diff = DIFFICULTIES[diffKey];
+      const loadout = computeLoadoutStats(diffKey);
+
+      gameState.status = 'playing';
+      gameState.difficulty = diffKey;
+      gameState.loadout = loadout;
+      gameState.unequippedRun = saveState.equipped.length === 0;
+      gameState.hp = loadout.startHp;
+      gameState.maxHp = loadout.maxHp;
+      gameState.cards = loadout.startCards;
+      gameState.maxCards = loadout.maxCards;
+      gameState.comboGuardLeft = loadout.comboGuardCharges;
+      gameState.earnedCoins = 0;
+      gameState.combo = 0;
+      gameState.maxCombo = 0;
+      gameState.defeatedNormal = 0;
+      gameState.defeatedBoss = 0;
+      gameState.dangerLevel = 1;
+      gameState.bossPending = false;
+      gameState.bossActive = false;
+      gameState.correctHits = 0;
+      gameState.wrongHits = 0;
+      gameState.stunTimer = 0;
+      gameState.feverActive = false;
+      gameState.feverTimer = 0;
+      gameState.feverSpawnTimer = 0;
+      gameState.spawnTimer = 0.25;
+      gameState.targets = [];
+      gameState.particles = [];
+      gameState.slashEffects = [];
+      gameState.floatingTexts = [];
+
+      document.getElementById('screen-title').classList.add('hidden');
+      document.getElementById('screen-result').classList.add('hidden');
+      document.getElementById('pause-overlay').classList.add('hidden');
+      document.getElementById('screen-play').classList.remove('hidden');
+
+      document.getElementById('btn-quit-to-title').classList.remove('hidden');
+      document.getElementById('btn-pause-game').classList.remove('hidden');
+      document.getElementById('hud-game-stats').classList.remove('hidden');
+      document.getElementById('hud-game-stats').classList.add('flex');
+      document.getElementById('play-fever-badge').classList.add('hidden');
+
+      const diffBadge = document.getElementById('play-diff-badge');
+      diffBadge.textContent = diff.label;
+      diffBadge.className = diff.badgeClass;
+
+      renderPrimeButtons(diff);
+      updatePrimeButtonsStunState(false);
+      resizeCanvas();
+      renderHUD();
+
+      gameState.targets.push(createTargetEntity(false, false));
+
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      gameState.lastFrameTime = performance.now();
+      animFrameId = requestAnimationFrame(gameLoop);
+    }
+
+    function pauseGame() {
+      if (gameState.status !== 'playing') return;
+      gameState.status = 'paused';
+      document.getElementById('pause-overlay').classList.remove('hidden');
+      drawCanvasFrame();
+    }
+
+    function resumeGame() {
+      if (gameState.status !== 'paused') return;
+      gameState.status = 'playing';
+      document.getElementById('pause-overlay').classList.add('hidden');
+      gameState.lastFrameTime = performance.now();
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      animFrameId = requestAnimationFrame(gameLoop);
+    }
+
+    function restartGame() {
+      startGame(gameState.difficulty);
+    }
+
+    function returnToTitle() {
+      gameState.status = 'title';
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+
+      document.getElementById('screen-play').classList.add('hidden');
+      document.getElementById('screen-result').classList.add('hidden');
+      document.getElementById('pause-overlay').classList.add('hidden');
+      document.getElementById('screen-title').classList.remove('hidden');
+
+      document.getElementById('btn-quit-to-title').classList.add('hidden');
+      document.getElementById('btn-pause-game').classList.add('hidden');
+      document.getElementById('hud-game-stats').classList.add('hidden');
+      document.getElementById('hud-game-stats').classList.remove('flex');
+
+      updateTitleCoinsAndBadge();
+    }
+
+    function endGame() {
+      gameState.status = 'gameover';
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+
+      const diff = DIFFICULTIES[gameState.difficulty];
+      document.getElementById('res-diff-label').textContent = `${diff.label} MODE`;
+
+      const shinEl = document.getElementById('res-shin-emblem');
+      if (gameState.unequippedRun) {
+        shinEl.classList.remove('hidden');
+      } else {
+        shinEl.classList.add('hidden');
+      }
+
+      const { tier, nextTier } = evaluateCoinRank(gameState.earnedCoins);
+      const rankEl = document.getElementById('res-rank');
+      rankEl.textContent = tier.rank;
+      rankEl.style.color = tier.color;
+      rankEl.className = `font-cyber text-6xl sm:text-7xl font-black ${tier.glow} leading-none`;
+
+      document.getElementById('res-rank-range').textContent = `到達基準: ${tier.rangeText} コイン`;
+      document.getElementById('res-rank-comment').textContent = tier.comment;
+      if (nextTier) {
+        const needed = Math.max(0, nextTier.min - gameState.earnedCoins);
+        document.getElementById('res-next-rank').textContent = `次のランク「${nextTier.rank}」まであと ${needed.toLocaleString()} コイン`;
+      } else {
+        document.getElementById('res-next-rank').textContent = '最高ランク「π」到達！';
+      }
+
+      document.getElementById('res-earned-coins').textContent = `🪙 +${gameState.earnedCoins.toLocaleString()}`;
+      document.getElementById('res-total-coins').textContent = `現在の所持コイン：${saveState.coins.toLocaleString()} コイン`;
+      document.getElementById('res-max-combo').textContent = gameState.maxCombo.toLocaleString();
+      document.getElementById('res-defeated').textContent = `${gameState.defeatedNormal} / ${gameState.defeatedBoss}`;
+
+      const totalAttempts = gameState.correctHits + gameState.wrongHits;
+      const acc = totalAttempts > 0 ? Math.round((gameState.correctHits / totalAttempts) * 100) : 100;
+      document.getElementById('res-accuracy').textContent = `${acc}% / Lv.${gameState.dangerLevel}`;
+
+      document.getElementById('screen-result').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 12. MAIN SIMULATION & CANVAS RENDERING LOOP
+    // =========================================================================
+    function formatTargetBigInt(val) {
+      const s = val.toString();
+      return s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+
+    function updateSimulation(dt) {
+      if (gameState.status !== 'playing') return;
+
+      if (gameState.stunTimer > 0) {
+        gameState.stunTimer = Math.max(0, gameState.stunTimer - dt);
+        const pct = (gameState.stunTimer / gameState.stunDuration) * 100;
+        document.getElementById('stun-progress-bar').style.width = `${pct}%`;
+        if (gameState.stunTimer === 0) {
+          updatePrimeButtonsStunState(false);
+        }
+      }
+
+      if (gameState.feverActive) {
+        gameState.feverTimer -= dt;
+        const badge = document.getElementById('play-fever-badge');
+        badge.textContent = `🔥 FEVER ${Math.max(0, gameState.feverTimer).toFixed(1)}s`;
+
+        if (gameState.feverTimer <= 0) {
+          endFeverMode();
+        } else {
+          gameState.feverSpawnTimer -= dt;
+          if (gameState.feverSpawnTimer <= 0) {
+            gameState.targets.push(createTargetEntity(false, true));
+            gameState.feverSpawnTimer = 0.24;
+          }
+        }
+      } else {
+        const diff = DIFFICULTIES[gameState.difficulty];
+        gameState.spawnTimer -= dt;
+
+        if (gameState.bossPending && !gameState.bossActive && gameState.targets.length === 0) {
+          gameState.bossActive = true;
+          gameState.bossPending = false;
+          gameState.targets.push(createTargetEntity(true, false));
+        } else if (!gameState.bossActive && !gameState.bossPending && gameState.spawnTimer <= 0) {
+          gameState.targets.push(createTargetEntity(false, false));
+          const intervalMult = Math.max(0.24, 1 - (gameState.dangerLevel - 1) * 0.14);
+          gameState.spawnTimer = diff.spawnInterval * intervalMult;
+        }
+      }
+
+      const defenseY = canvasHeight - 28;
+      const surviveTargets = [];
+
+      for (let i = 0; i < gameState.targets.length; i++) {
+        const t = gameState.targets[i];
+        t.y += t.vy * dt;
+        if (t.hitFlash > 0) t.hitFlash = Math.max(0, t.hitFlash - dt * 5);
+
+        if (gameState.feverActive && t.isFever) {
+          if (t.y - t.radius > canvasHeight + 20) {
+            continue;
+          }
+          surviveTargets.push(t);
+          continue;
+        }
+
+        if (t.y + t.radius >= defenseY) {
+          if (gameState.cards > 0) {
+            triggerAllClearCardBlast();
+            return;
+          } else {
+            gameState.combo = 0;
+            if (t.isBoss) {
+              gameState.bossActive = false;
+              gameState.bossPending = false;
+            }
+            const breachDmg = gameState.loadout.breachBaseDmg + Math.floor((gameState.dangerLevel - 1) / 2);
+            gameState.hp = Math.max(0, gameState.hp - breachDmg);
+            triggerScreenShake();
+            spawnExplosionParticles(t.x, defenseY, '#f43f5e', 20);
+            spawnFloatingText(t.x, defenseY - 20, `防衛線突破! HP -${breachDmg}`, '#f43f5e', 17);
+            renderHUD();
+            if (gameState.hp <= 0) {
+              endGame();
+              return;
+            }
+            continue;
+          }
+        }
+
+        surviveTargets.push(t);
+      }
+      gameState.targets = surviveTargets;
+
+      gameState.particles = gameState.particles.filter((p) => {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (p.type === 'confetti') {
+          p.vy += 320 * dt;
+          p.rot += p.vRot * dt;
+        }
+        p.alpha -= p.decay * dt;
+        return p.alpha > 0;
+      });
+
+      gameState.slashEffects = gameState.slashEffects.filter((s) => {
+        s.alpha -= 3.6 * dt;
+        return s.alpha > 0;
+      });
+
+      gameState.floatingTexts = gameState.floatingTexts.filter((ft) => {
+        ft.y += ft.vy * dt;
+        ft.life -= dt;
+        ft.alpha = Math.max(0, ft.life / 0.9);
+        return ft.life > 0;
+      });
+    }
+
+    function drawCanvasFrame() {
+      ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+      if (canvasWidth <= 0 || canvasHeight <= 0) return;
+
+      const theme = getActiveThemeKey();
+
+      // 1. Giant Background Combo Counter
+      if (gameState.combo > 0) {
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const comboFontSize = Math.min(canvasWidth * 0.34, 150);
+        ctx.font = `900 ${Math.floor(comboFontSize)}px 'Orbitron', sans-serif`;
+        if (theme === 'sky') {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        } else if (theme === 'volcano') {
+          ctx.fillStyle = 'rgba(249, 115, 22, 0.14)';
+        } else {
+          ctx.fillStyle = 'rgba(34, 211, 238, 0.11)';
+        }
+        ctx.fillText(String(gameState.combo), canvasWidth * 0.5, canvasHeight * 0.46);
+
+        ctx.font = `900 16px 'Orbitron', sans-serif`;
+        ctx.fillText('COMBO', canvasWidth * 0.5, canvasHeight * 0.46 + comboFontSize * 0.54);
+        ctx.restore();
+      }
+
+      // 2. Defense Line (Hidden during Fever!)
+      if (!gameState.feverActive) {
+        const defenseY = canvasHeight - 28;
+        ctx.save();
+        const lineGrad = ctx.createLinearGradient(0, defenseY, canvasWidth, defenseY);
+        if (theme === 'sky') {
+          lineGrad.addColorStop(0, 'rgba(255, 255, 255, 0.1)');
+          lineGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.95)');
+          lineGrad.addColorStop(1, 'rgba(255, 255, 255, 0.1)');
+        } else if (theme === 'volcano') {
+          lineGrad.addColorStop(0, 'rgba(239, 68, 68, 0.15)');
+          lineGrad.addColorStop(0.5, 'rgba(251, 191, 36, 0.95)');
+          lineGrad.addColorStop(1, 'rgba(239, 68, 68, 0.15)');
+        } else {
+          lineGrad.addColorStop(0, 'rgba(244, 63, 94, 0.15)');
+          lineGrad.addColorStop(0.5, 'rgba(244, 63, 94, 0.95)');
+          lineGrad.addColorStop(1, 'rgba(244, 63, 94, 0.15)');
+        }
+        ctx.strokeStyle = lineGrad;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, defenseY);
+        ctx.lineTo(canvasWidth, defenseY);
+        ctx.stroke();
+
+        ctx.font = `800 10px 'Orbitron', sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = theme === 'sky' ? 'rgba(255,255,255,0.85)' : 'rgba(251,113,133,0.85)';
+        ctx.fillText('DEFENSE LINE', canvasWidth * 0.5, defenseY + 15);
+        ctx.restore();
+      }
+
+      // Hide targets & numbers when paused
+      if (gameState.status === 'paused') {
+        return;
+      }
+
+      // 3. Targets & Lock-On Reticle
+      const locked = getLockedTarget();
+
+      for (let i = 0; i < gameState.targets.length; i++) {
+        const t = gameState.targets[i];
+        const isLocked = locked && locked.id === t.id;
+
+        ctx.save();
+        if (isLocked) {
+          const pulse = 1 + Math.sin(performance.now() * 0.012) * 0.08;
+          ctx.strokeStyle = theme === 'sky' ? '#ffffff' : '#f43f5e';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, (t.radius + 9) * pulse, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, t.radius, 0, Math.PI * 2);
+        ctx.fillStyle = t.hitFlash > 0 ? '#ffffff' : t.fillColor;
+        ctx.fill();
+
+        ctx.lineWidth = t.isBoss ? 4.5 : 3;
+        ctx.strokeStyle = t.strokeColor;
+        ctx.stroke();
+
+        if (t.isBoss) {
+          ctx.font = `900 11px 'Orbitron', sans-serif`;
+          ctx.fillStyle = '#fbbf24';
+          ctx.textAlign = 'center';
+          ctx.fillText('BOSS', t.x, t.y - t.radius - 8);
+        }
+
+        // Composite Number Text (No factor count text underneath BOSS)
+        const numStr = formatTargetBigInt(t.value);
+        let fontSize = t.isBoss ? 22 : t.isFever ? 19 : 21;
+        if (numStr.length > 14) fontSize = 11;
+        else if (numStr.length > 10) fontSize = 13;
+        else if (numStr.length > 7) fontSize = 16;
+
+        ctx.font = `900 ${fontSize}px 'JetBrains Mono', monospace`;
+        ctx.fillStyle = t.hitFlash > 0 ? '#0f172a' : t.textColor;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(numStr, t.x, t.y);
+        ctx.restore();
+      }
+
+      // 4. Slash Effects
+      for (let i = 0; i < gameState.slashEffects.length; i++) {
+        const s = gameState.slashEffects[i];
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.angle);
+        ctx.globalAlpha = Math.max(0, s.alpha);
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-48, 0);
+        ctx.lineTo(48, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 5. Particles & Confetti
+      for (let i = 0; i < gameState.particles.length; i++) {
+        const p = gameState.particles[i];
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        if (p.type === 'confetti') {
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 6. Floating Texts
+      for (let i = 0; i < gameState.floatingTexts.length; i++) {
+        const ft = gameState.floatingTexts[i];
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.alpha);
+        ctx.font = `900 ${ft.size}px 'Noto Sans JP', sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+    }
+
+    function gameLoop(now) {
+      if (gameState.status !== 'playing') return;
+      const dt = Math.min(0.05, Math.max(0.001, (now - gameState.lastFrameTime) / 1000));
+      gameState.lastFrameTime = now;
+
+      updateSimulation(dt);
+      drawCanvasFrame();
+
+      if (gameState.status === 'playing') {
+        animFrameId = requestAnimationFrame(gameLoop);
+      }
+    }
+
+    // =========================================================================
+    // 13. KEYBOARD SHORTCUTS & INITIALIZATION
+    // =========================================================================
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+
+      if (e.code === 'Escape' || e.code === 'KeyP') {
+        if (gameState.status === 'playing') {
+          pauseGame();
+          return;
+        } else if (gameState.status === 'paused') {
+          resumeGame();
+          return;
+        }
+      }
+
+      if (gameState.status === 'playing') {
+        const diff = DIFFICULTIES[gameState.difficulty];
+        const keyChar = e.key;
+        const idx = diff.keys.indexOf(keyChar);
+        if (idx !== -1) {
+          e.preventDefault();
+          handlePrimeAttack(diff.primes[idx]);
+        }
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSaveState();
+      applyVisualTheme();
+      updateTitleCoinsAndBadge();
+      selectDifficulty('normal');
+      resizeCanvas();
+    });
+  </script>
+</body>
+</html>
