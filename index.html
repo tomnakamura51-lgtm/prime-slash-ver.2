@@ -369,7 +369,7 @@
             </button>
           </div>
           <ul class="space-y-1 text-[11px] text-slate-300 leading-relaxed pl-1">
-            <li>・防衛線に最も近いターゲットへ<strong class="text-rose-300">自動ロックオン</strong>。押し間違いミスで<strong class="text-rose-400">0.45秒硬直</strong>＆HP減少！</li>
+            <li>・防衛線に最も近いターゲットへ<strong class="text-rose-300">自動ロックオン</strong>。斬撃でノックバック＆ミスで<strong class="text-rose-400">0.45秒硬直</strong>！</li>
             <li>・撃破コイン：EASY <strong class="text-emerald-300">2</strong> / NORMAL <strong class="text-cyan-300">3</strong> / HARD <strong class="text-rose-300">5</strong> / BOSS <strong class="text-amber-300">50コイン</strong>（フィーバー中は「2」1回につき<strong class="text-amber-300">2コイン</strong>）。</li>
             <li>・コンボ報酬：<strong class="text-amber-300">100</strong>(+20) / <strong class="text-amber-300">200</strong>(+50) / <strong class="text-amber-300">300コンボ</strong>(+150コイン)！<strong class="text-emerald-300">50h</strong>でHP回復、<strong class="text-amber-300">200b</strong>で全消し、<strong class="text-cyan-300">100f</strong>でフィーバー！</li>
             <li>・<strong class="text-amber-300">30体撃破ごと</strong>に危険度+1上昇し、<strong class="text-amber-300">3s(3の倍数)の危険度終了時</strong>にBOSS出現！</li>
@@ -1487,6 +1487,7 @@
       targets: [],
       particles: [],
       slashEffects: [],
+      shockwaves: [],
       floatingTexts: []
     };
 
@@ -1663,32 +1664,44 @@
     function spawnFloatingText(x, y, text, color = '#fbbf24', size = 18) {
       gameState.floatingTexts.push({
         x, y, text, color, size,
-        vy: -55,
+        vy: -58,
         alpha: 1.0,
         life: 0.9
       });
     }
 
-    function spawnExplosionParticles(x, y, color, count = 18) {
+    function spawnShockwave(x, y, maxRadius, color = '#22d3ee', lineWidth = 4) {
+      gameState.shockwaves.push({
+        x,
+        y,
+        radius: 8,
+        maxRadius,
+        color,
+        lineWidth,
+        alpha: 1.0
+      });
+    }
+
+    function spawnExplosionParticles(x, y, color, count = 20) {
       for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-        const speed = 70 + Math.random() * 210;
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+        const speed = 85 + Math.random() * 230;
         gameState.particles.push({
           type: 'spark',
           x, y,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
-          radius: 2.5 + Math.random() * 3.5,
+          radius: 2.5 + Math.random() * 3.8,
           color,
           alpha: 1.0,
-          decay: 1.4 + Math.random() * 0.8
+          decay: 1.35 + Math.random() * 0.75
         });
       }
     }
 
     function spawnConfettiCelebration(x, y) {
       const palette = ['#fbbf24', '#22d3ee', '#f43f5e', '#34d399', '#a78bfa', '#ffffff'];
-      for (let i = 0; i < 65; i++) {
+      for (let i = 0; i < 68; i++) {
         const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.4;
         const speed = 130 + Math.random() * 320;
         gameState.particles.push({
@@ -1709,8 +1722,63 @@
     }
 
     // =========================================================================
-    // 9. TARGET SPAWNING (NORMAL, BOSS 15~30 FACTORS, FEVER 2^1~2^8)
+    // 9. NON-OVERLAPPING TARGET SPAWNING (NORMAL, BOSS 15~30 FACTORS, FEVER)
     // =========================================================================
+    function findNonOverlappingSpawnPosition(radius, isBoss) {
+      if (isBoss) {
+        return { x: canvasWidth * 0.5, y: -radius - 14 };
+      }
+
+      const margin = radius + 18;
+      const minX = margin;
+      const maxX = Math.max(margin + 10, canvasWidth - margin);
+      const baseSpawnY = -radius - 12;
+
+      let bestX = minX + Math.random() * (maxX - minX);
+      let bestMinDist = -1;
+
+      // Try up to 28 candidate X coordinates to guarantee zero overlap with existing targets
+      for (let attempt = 0; attempt < 28; attempt++) {
+        const candX = minX + Math.random() * (maxX - minX);
+        let minDistToExisting = Infinity;
+
+        for (let i = 0; i < gameState.targets.length; i++) {
+          const other = gameState.targets[i];
+          const dx = candX - other.x;
+          const dy = baseSpawnY - other.y;
+          const dist = Math.hypot(dx, dy) - (radius + other.radius + 22);
+          if (dist < minDistToExisting) {
+            minDistToExisting = dist;
+          }
+        }
+
+        if (minDistToExisting >= 0) {
+          return { x: candX, y: baseSpawnY };
+        }
+
+        if (minDistToExisting > bestMinDist) {
+          bestMinDist = minDistToExisting;
+          bestX = candX;
+        }
+      }
+
+      // If screen top is crowded, offset Y slightly upward so balls never stack on top of each other
+      let spawnY = baseSpawnY;
+      for (let i = 0; i < gameState.targets.length; i++) {
+        const other = gameState.targets[i];
+        const reqDist = radius + other.radius + 22;
+        const dx = bestX - other.x;
+        if (Math.abs(dx) < reqDist) {
+          const neededY = other.y - Math.sqrt(Math.max(0, reqDist * reqDist - dx * dx));
+          if (neededY < spawnY) {
+            spawnY = neededY;
+          }
+        }
+      }
+
+      return { x: bestX, y: spawnY };
+    }
+
     function createTargetEntity(isBoss = false, isFever = false) {
       const diff = DIFFICULTIES[gameState.difficulty];
       const theme = getActiveThemeKey();
@@ -1739,38 +1807,40 @@
         }
       }
 
-      const radius = isBoss ? 56 : isFever ? 28 : 33;
-      const margin = radius + 16;
-      const x = isBoss
-        ? canvasWidth * 0.5
-        : margin + Math.random() * Math.max(20, canvasWidth - margin * 2);
+      const radius = isBoss ? 56 : isFever ? 28 : 34;
+      const pos = findNonOverlappingSpawnPosition(radius, isBoss);
 
       const speedMult = Math.min(4.5, 1 + (gameState.dangerLevel - 1) * 0.28 + (gameState.defeatedNormal + gameState.defeatedBoss) * 0.004);
       const vy = isBoss
         ? Math.max(24, diff.baseSpeed * 0.42)
         : isFever
           ? diff.baseSpeed * 2.15
-          : diff.baseSpeed * speedMult * (0.92 + Math.random() * 0.18);
+          : diff.baseSpeed * speedMult * (0.93 + Math.random() * 0.14);
 
       let fillColor = '#0f172a';
       let strokeColor = '#22d3ee';
+      let glowColor = 'rgba(34, 211, 238, 0.55)';
       let textColor = '#ffffff';
 
       if (isBoss) {
         fillColor = '#3b0712';
         strokeColor = '#fbbf24';
+        glowColor = 'rgba(251, 191, 36, 0.75)';
         textColor = '#fde047';
       } else if (isFever) {
         fillColor = '#451a03';
         strokeColor = '#fbbf24';
+        glowColor = 'rgba(251, 191, 36, 0.65)';
         textColor = '#fef08a';
       } else if (theme === 'sky') {
         fillColor = '#ffffff';
         strokeColor = '#0284c7';
+        glowColor = 'rgba(255, 255, 255, 0.75)';
         textColor = '#0c4a6e';
       } else if (theme === 'volcano') {
         fillColor = '#1c0507';
         strokeColor = '#f97316';
+        glowColor = 'rgba(239, 68, 68, 0.65)';
         textColor = '#ffedd5';
       }
 
@@ -1780,12 +1850,16 @@
         factors,
         isBoss,
         isFever,
-        x,
-        y: -radius - 10,
+        x: pos.x,
+        y: pos.y,
         vy,
+        knockbackVy: 0,
         radius,
+        scalePulse: 1.0,
+        rotAngle: Math.random() * Math.PI * 2,
         fillColor,
         strokeColor,
+        glowColor,
         textColor,
         hitFlash: 0
       };
@@ -1803,7 +1877,7 @@
     }
 
     // =========================================================================
-    // 10. COMBAT, COMBO MILESTONES, FEVER & ALL-CLEAR CARD LOGIC
+    // 10. COMBAT, KNOCKBACK, COMBO MILESTONES, FEVER & ALL-CLEAR CARD LOGIC
     // =========================================================================
     function awardCoins(amount, x, y, labelPrefix = '') {
       if (amount <= 0) return;
@@ -1826,7 +1900,8 @@
       let bonusCoins = 0;
 
       gameState.targets.forEach((t) => {
-        spawnExplosionParticles(t.x, t.y, '#fbbf24', t.isBoss ? 36 : 16);
+        spawnExplosionParticles(t.x, t.y, '#fbbf24', t.isBoss ? 38 : 18);
+        spawnShockwave(t.x, t.y, t.radius * 2.5, '#fbbf24', 4);
         if (t.isBoss) {
           gameState.defeatedBoss += 1;
           gameState.bossActive = false;
@@ -1856,7 +1931,6 @@
       gameState.feverTimer = 20.0;
       gameState.feverSpawnTimer = 0.05;
 
-      // Clear current non-boss targets cleanly so fever wave flows smoothly
       gameState.targets = gameState.targets.filter((t) => t.isBoss);
 
       const badge = document.getElementById('play-fever-badge');
@@ -1879,7 +1953,8 @@
       const remaining = [];
       gameState.targets.forEach((t) => {
         if (t.isFever) {
-          spawnExplosionParticles(t.x, t.y, '#fbbf24', 14);
+          spawnExplosionParticles(t.x, t.y, '#fbbf24', 16);
+          spawnShockwave(t.x, t.y, t.radius * 2.2, '#fbbf24', 3);
         } else {
           remaining.push(t);
         }
@@ -1937,18 +2012,25 @@
         gameState.maxCombo = gameState.combo;
       }
 
+      const slashColor = gameState.feverActive ? '#fbbf24' : (target.isBoss ? '#fb7185' : '#22d3ee');
+
+      // Rich Blade Slash Trail + Expanding Shockwave
       gameState.slashEffects.push({
         x: target.x,
         y: target.y,
-        angle: (Math.random() - 0.5) * 1.4,
+        angle: (Math.random() - 0.5) * 1.6,
+        length: target.radius * 2.5,
         alpha: 1.0,
-        color: gameState.feverActive ? '#fbbf24' : '#22d3ee'
+        color: slashColor
       });
+      spawnShockwave(target.x, target.y, target.radius * 1.9, slashColor, 3);
 
+      // Fever reward: +2 coins per '2' press
       if (gameState.feverActive && prime === 2) {
         awardCoins(2, target.x + 18, target.y - 16, 'FEVER ');
       }
 
+      // Check combo coin bonuses (100 / 200 / 300)
       if (gameState.combo === 100) {
         awardCoins(20, canvasWidth * 0.5, canvasHeight * 0.38, '100 COMBO BONUS ');
         triggerMilestoneBanner('🔥 100 COMBO達成！', 'ボーナス +20 コイン獲得！', 'border-amber-400', 'rgba(251,191,36,0.9)');
@@ -1960,6 +2042,7 @@
         triggerMilestoneBanner('👑 300 COMBO達成！', '超大ボーナス +150 コイン獲得！', 'border-rose-400', 'rgba(244,63,94,0.95)');
       }
 
+      // Check 50h HP Recovery
       const lo = gameState.loadout;
       let healAnim = false;
       let cardAnim = false;
@@ -1970,6 +2053,7 @@
         spawnFloatingText(target.x, target.y - 34, `${gameState.combo}h! HP +${gameState.hp - beforeHp}`, '#34d399', 16);
       }
 
+      // Check 200b All-Clear Card
       if (gameState.combo > 0 && gameState.combo % lo.bInterval === 0) {
         gameState.cards = Math.min(gameState.maxCards, gameState.cards + lo.cardGain);
         cardAnim = true;
@@ -1981,18 +2065,21 @@
         );
       }
 
+      // Check 100f Fever Trigger
       if (lo.feverEnabled && !gameState.feverActive && gameState.combo > 0 && gameState.combo % lo.fInterval === 0) {
         startFeverMode();
       }
 
+      // Divide target
       target.value = target.value / BigInt(prime);
       const idx = target.factors.indexOf(prime);
       if (idx !== -1) target.factors.splice(idx, 1);
-      target.hitFlash = 1.0;
 
       if (target.value === 1n) {
+        // Destroyed!
         gameState.targets = gameState.targets.filter((t) => t.id !== target.id);
-        spawnExplosionParticles(target.x, target.y, target.strokeColor, target.isBoss ? 40 : 18);
+        spawnExplosionParticles(target.x, target.y, target.strokeColor, target.isBoss ? 44 : 22);
+        spawnShockwave(target.x, target.y, target.radius * 2.8, target.strokeColor, 4.5);
 
         if (target.isBoss) {
           gameState.defeatedBoss += 1;
@@ -2008,8 +2095,15 @@
           checkDefeatProgression(false);
         }
       } else {
-        spawnExplosionParticles(target.x, target.y, '#22d3ee', 6);
-        spawnFloatingText(target.x - 16, target.y - 12, `÷${prime}`, '#67e8f9', 15);
+        // Damaged -> Elastic Bounce + Knockback upward!
+        target.hitFlash = 1.0;
+        target.scalePulse = 1.24;
+        const instantPush = target.isBoss ? 12 : 24;
+        target.y = Math.max(target.radius + 8, target.y - instantPush);
+        target.knockbackVy = target.isBoss ? -115 : -230;
+
+        spawnExplosionParticles(target.x, target.y, '#22d3ee', 8);
+        spawnFloatingText(target.x - 16, target.y - 14, `÷${prime}`, '#67e8f9', 16);
       }
 
       renderHUD(healAnim, cardAnim);
@@ -2127,6 +2221,7 @@
       gameState.targets = [];
       gameState.particles = [];
       gameState.slashEffects = [];
+      gameState.shockwaves = [];
       gameState.floatingTexts = [];
 
       document.getElementById('screen-title').classList.add('hidden');
@@ -2241,7 +2336,7 @@
     }
 
     // =========================================================================
-    // 12. MAIN SIMULATION & CANVAS RENDERING LOOP
+    // 12. MAIN SIMULATION & RICH CANVAS RENDERING LOOP
     // =========================================================================
     function formatTargetBigInt(val) {
       const s = val.toString();
@@ -2271,7 +2366,7 @@
           gameState.feverSpawnTimer -= dt;
           if (gameState.feverSpawnTimer <= 0) {
             gameState.targets.push(createTargetEntity(false, true));
-            gameState.feverSpawnTimer = 0.24;
+            gameState.feverSpawnTimer = 0.26;
           }
         }
       } else {
@@ -2294,7 +2389,24 @@
 
       for (let i = 0; i < gameState.targets.length; i++) {
         const t = gameState.targets[i];
-        t.y += t.vy * dt;
+
+        // Vertical velocity + decaying Knockback velocity
+        t.y += (t.vy + t.knockbackVy) * dt;
+        if (t.knockbackVy !== 0) {
+          t.knockbackVy *= Math.pow(0.015, dt);
+          if (Math.abs(t.knockbackVy) < 2) t.knockbackVy = 0;
+        }
+        // Prevent knockback from pushing target off the top of screen
+        if (t.knockbackVy < 0 && t.y < t.radius + 8) {
+          t.y = t.radius + 8;
+          t.knockbackVy = 0;
+        }
+
+        // Elastic bounce scale & aura rotation updates
+        if (t.scalePulse > 1.0) {
+          t.scalePulse = Math.max(1.0, t.scalePulse - dt * 2.4);
+        }
+        t.rotAngle += (t.isBoss ? 1.1 : 1.8) * dt;
         if (t.hitFlash > 0) t.hitFlash = Math.max(0, t.hitFlash - dt * 5);
 
         if (gameState.feverActive && t.isFever) {
@@ -2318,7 +2430,8 @@
             const breachDmg = gameState.loadout.breachBaseDmg + Math.floor((gameState.dangerLevel - 1) / 2);
             gameState.hp = Math.max(0, gameState.hp - breachDmg);
             triggerScreenShake();
-            spawnExplosionParticles(t.x, defenseY, '#f43f5e', 20);
+            spawnExplosionParticles(t.x, defenseY, '#f43f5e', 22);
+            spawnShockwave(t.x, defenseY, 75, '#f43f5e', 4);
             spawnFloatingText(t.x, defenseY - 20, `防衛線突破! HP -${breachDmg}`, '#f43f5e', 17);
             renderHUD();
             if (gameState.hp <= 0) {
@@ -2331,6 +2444,30 @@
 
         surviveTargets.push(t);
       }
+
+      // Soft separation pass so knockback never causes two balls to overlap
+      for (let i = 0; i < surviveTargets.length; i++) {
+        for (let j = i + 1; j < surviveTargets.length; j++) {
+          const a = surviveTargets[i];
+          const b = surviveTargets[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = a.radius + b.radius + 10;
+          if (dist < minDist && dist > 0.001) {
+            const overlap = (minDist - dist) * 0.5;
+            const nx = dx / dist;
+            const ny = dy / dist;
+            a.x -= nx * overlap;
+            b.x += nx * overlap;
+            a.y -= ny * overlap * 0.5;
+            b.y += ny * overlap * 0.5;
+            a.x = Math.max(a.radius + 12, Math.min(canvasWidth - a.radius - 12, a.x));
+            b.x = Math.max(b.radius + 12, Math.min(canvasWidth - b.radius - 12, b.x));
+          }
+        }
+      }
+
       gameState.targets = surviveTargets;
 
       gameState.particles = gameState.particles.filter((p) => {
@@ -2345,8 +2482,14 @@
       });
 
       gameState.slashEffects = gameState.slashEffects.filter((s) => {
-        s.alpha -= 3.6 * dt;
+        s.alpha -= 4.2 * dt;
         return s.alpha > 0;
+      });
+
+      gameState.shockwaves = gameState.shockwaves.filter((sw) => {
+        sw.radius += (sw.maxRadius - sw.radius) * Math.min(1, dt * 11);
+        sw.alpha -= 3.2 * dt;
+        return sw.alpha > 0;
       });
 
       gameState.floatingTexts = gameState.floatingTexts.filter((ft) => {
@@ -2357,11 +2500,70 @@
       });
     }
 
+    function drawTargetLockReticle(t, theme, now) {
+      const reticleColor = theme === 'sky' ? '#ffffff' : (t.isBoss ? '#fbbf24' : '#f43f5e');
+      const pulse = 1 + Math.sin(now * 0.011) * 0.07;
+      const outerR = (t.radius + 13) * pulse;
+      const innerR = t.radius + 6;
+
+      ctx.save();
+      ctx.translate(t.x, t.y);
+
+      // 1. Rotating Outer Dashed Target Ring (Clockwise)
+      ctx.save();
+      ctx.rotate(now * 0.0022);
+      ctx.strokeStyle = reticleColor;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([10, 7]);
+      ctx.beginPath();
+      ctx.arc(0, 0, outerR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // 2. Counter-Rotating Inner Arcs (Counter-Clockwise)
+      ctx.save();
+      ctx.rotate(-now * 0.0035);
+      ctx.strokeStyle = reticleColor;
+      ctx.globalAlpha = 0.75;
+      ctx.lineWidth = 2;
+      for (let k = 0; k < 4; k++) {
+        const startA = (Math.PI / 2) * k + 0.25;
+        ctx.beginPath();
+        ctx.arc(0, 0, innerR, startA, startA + 0.55);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 3. 4-Way Converging Aiming Crosshair Brackets
+      const bracketDist = outerR + 4 + Math.sin(now * 0.014) * 3;
+      ctx.fillStyle = reticleColor;
+      for (let k = 0; k < 4; k++) {
+        ctx.save();
+        ctx.rotate((Math.PI / 2) * k);
+        ctx.beginPath();
+        ctx.moveTo(bracketDist, 0);
+        ctx.lineTo(bracketDist + 7, -4.5);
+        ctx.lineTo(bracketDist + 7, 4.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 4. TARGET Label Tag below reticle
+      ctx.font = `900 9px 'Orbitron', sans-serif`;
+      ctx.fillStyle = reticleColor;
+      ctx.textAlign = 'center';
+      ctx.fillText('LOCK-ON', 0, outerR + 16);
+
+      ctx.restore();
+    }
+
     function drawCanvasFrame() {
       ctx.clearRect(0, 0, canvasWidth, canvasHeight);
       if (canvasWidth <= 0 || canvasHeight <= 0) return;
 
       const theme = getActiveThemeKey();
+      const now = performance.now();
 
       // 1. Giant Background Combo Counter
       if (gameState.combo > 0) {
@@ -2428,32 +2630,46 @@
         const t = gameState.targets[i];
         const isLocked = locked && locked.id === t.id;
 
-        ctx.save();
         if (isLocked) {
-          const pulse = 1 + Math.sin(performance.now() * 0.012) * 0.08;
-          ctx.strokeStyle = theme === 'sky' ? '#ffffff' : '#f43f5e';
-          ctx.lineWidth = 3;
-          ctx.setLineDash([8, 6]);
-          ctx.beginPath();
-          ctx.arc(t.x, t.y, (t.radius + 9) * pulse, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.setLineDash([]);
+          drawTargetLockReticle(t, theme, now);
         }
 
+        ctx.save();
+        ctx.translate(t.x, t.y);
+        ctx.scale(t.scalePulse, t.scalePulse);
+
+        // Outer Ambient Glow
+        ctx.shadowColor = t.glowColor;
+        ctx.shadowBlur = t.isBoss ? 24 : 14;
+
+        // Main Target Orb
         ctx.beginPath();
-        ctx.arc(t.x, t.y, t.radius, 0, Math.PI * 2);
+        ctx.arc(0, 0, t.radius, 0, Math.PI * 2);
         ctx.fillStyle = t.hitFlash > 0 ? '#ffffff' : t.fillColor;
         ctx.fill();
 
         ctx.lineWidth = t.isBoss ? 4.5 : 3;
         ctx.strokeStyle = t.strokeColor;
         ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Inner Rotating Energy Ring
+        ctx.save();
+        ctx.rotate(t.rotAngle);
+        ctx.strokeStyle = t.strokeColor;
+        ctx.globalAlpha = 0.35;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.arc(0, 0, t.radius * 0.82, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
 
         if (t.isBoss) {
           ctx.font = `900 11px 'Orbitron', sans-serif`;
           ctx.fillStyle = '#fbbf24';
           ctx.textAlign = 'center';
-          ctx.fillText('BOSS', t.x, t.y - t.radius - 8);
+          ctx.fillText('BOSS', 0, -t.radius - 10);
         }
 
         // Composite Number Text (No factor count text underneath BOSS)
@@ -2467,27 +2683,52 @@
         ctx.fillStyle = t.hitFlash > 0 ? '#0f172a' : t.textColor;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(numStr, t.x, t.y);
+        ctx.fillText(numStr, 0, 0);
         ctx.restore();
       }
 
-      // 4. Slash Effects
-      for (let i = 0; i < gameState.slashEffects.length; i++) {
-        const s = gameState.slashEffects[i];
+      // 4. Expanding Shockwave Rings
+      for (let i = 0; i < gameState.shockwaves.length; i++) {
+        const sw = gameState.shockwaves[i];
         ctx.save();
-        ctx.translate(s.x, s.y);
-        ctx.rotate(s.angle);
-        ctx.globalAlpha = Math.max(0, s.alpha);
-        ctx.strokeStyle = s.color;
-        ctx.lineWidth = 4;
+        ctx.globalAlpha = Math.max(0, sw.alpha);
+        ctx.strokeStyle = sw.color;
+        ctx.lineWidth = sw.lineWidth;
         ctx.beginPath();
-        ctx.moveTo(-48, 0);
-        ctx.lineTo(48, 0);
+        ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
 
-      // 5. Particles & Confetti
+      // 5. Tapered Katana Slash Effects
+      for (let i = 0; i < gameState.slashEffects.length; i++) {
+        const s = gameState.slashEffects[i];
+        const halfLen = s.length || 56;
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.angle);
+        ctx.globalAlpha = Math.max(0, s.alpha);
+
+        // Outer neon blade aura
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.moveTo(-halfLen, 0);
+        ctx.quadraticCurveTo(0, -6.5, halfLen, 0);
+        ctx.quadraticCurveTo(0, 6.5, -halfLen, 0);
+        ctx.fill();
+
+        // White-hot core slash line
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(-halfLen * 0.85, 0);
+        ctx.quadraticCurveTo(0, -2.5, halfLen * 0.85, 0);
+        ctx.quadraticCurveTo(0, 2.5, -halfLen * 0.85, 0);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // 6. Particles & Confetti
       for (let i = 0; i < gameState.particles.length; i++) {
         const p = gameState.particles[i];
         ctx.save();
@@ -2505,7 +2746,7 @@
         ctx.restore();
       }
 
-      // 6. Floating Texts
+      // 7. Floating Texts
       for (let i = 0; i < gameState.floatingTexts.length; i++) {
         const ft = gameState.floatingTexts[i];
         ctx.save();
