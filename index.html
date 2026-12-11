@@ -369,7 +369,7 @@
             </button>
           </div>
           <ul class="space-y-1 text-[11px] text-slate-300 leading-relaxed pl-1">
-            <li>・防衛線に最も近いターゲットへ<strong class="text-rose-300">自動ロックオン</strong>。斬撃でノックバック＆ミスで<strong class="text-rose-400">0.45秒硬直</strong>！</li>
+            <li>・最初のターゲットを破壊するまで<strong class="text-rose-300">ロックオン固定</strong>。破壊後は防衛線に最も近いターゲットへ照準移動！</li>
             <li>・撃破コイン：EASY <strong class="text-emerald-300">2</strong> / NORMAL <strong class="text-cyan-300">3</strong> / HARD <strong class="text-rose-300">5</strong> / BOSS <strong class="text-amber-300">50コイン</strong>（フィーバー中は「2」1回につき<strong class="text-amber-300">2コイン</strong>）。</li>
             <li>・コンボ報酬：<strong class="text-amber-300">100</strong>(+20) / <strong class="text-amber-300">200</strong>(+50) / <strong class="text-amber-300">300コンボ</strong>(+150コイン)！<strong class="text-emerald-300">50h</strong>でHP回復、<strong class="text-amber-300">200b</strong>で全消し、<strong class="text-cyan-300">100f</strong>でフィーバー！</li>
             <li>・<strong class="text-amber-300">30体撃破ごと</strong>に危険度+1上昇し、<strong class="text-amber-300">3s(3の倍数)の危険度終了時</strong>にBOSS出現！</li>
@@ -1484,6 +1484,7 @@
       feverSpawnTimer: 0,
       spawnTimer: 0,
       lastFrameTime: 0,
+      lockedTargetId: null,
       targets: [],
       particles: [],
       slashEffects: [],
@@ -1722,7 +1723,7 @@
     }
 
     // =========================================================================
-    // 9. NON-OVERLAPPING TARGET SPAWNING (NORMAL, BOSS 15~30 FACTORS, FEVER)
+    // 9. NON-OVERLAPPING TARGET SPAWNING & LOCK-ON PERSISTENCE
     // =========================================================================
     function findNonOverlappingSpawnPosition(radius, isBoss) {
       if (isBoss) {
@@ -1737,7 +1738,6 @@
       let bestX = minX + Math.random() * (maxX - minX);
       let bestMinDist = -1;
 
-      // Try up to 28 candidate X coordinates to guarantee zero overlap with existing targets
       for (let attempt = 0; attempt < 28; attempt++) {
         const candX = minX + Math.random() * (maxX - minX);
         let minDistToExisting = Infinity;
@@ -1762,7 +1762,6 @@
         }
       }
 
-      // If screen top is crowded, offset Y slightly upward so balls never stack on top of each other
       let spawnY = baseSpawnY;
       for (let i = 0; i < gameState.targets.length; i++) {
         const other = gameState.targets[i];
@@ -1865,19 +1864,32 @@
       };
     }
 
+    // Locks onto the first spawned target until destroyed; once destroyed, locks onto the target closest to the defense line
     function getLockedTarget() {
-      if (gameState.targets.length === 0) return null;
-      let lowest = gameState.targets[0];
-      for (let i = 1; i < gameState.targets.length; i++) {
-        if (gameState.targets[i].y > lowest.y) {
-          lowest = gameState.targets[i];
+      if (gameState.targets.length === 0) {
+        gameState.lockedTargetId = null;
+        return null;
+      }
+
+      if (gameState.lockedTargetId) {
+        const persistentTarget = gameState.targets.find((t) => t.id === gameState.lockedTargetId);
+        if (persistentTarget) {
+          return persistentTarget;
         }
       }
-      return lowest;
+
+      let closestToDefense = gameState.targets[0];
+      for (let i = 1; i < gameState.targets.length; i++) {
+        if (gameState.targets[i].y > closestToDefense.y) {
+          closestToDefense = gameState.targets[i];
+        }
+      }
+      gameState.lockedTargetId = closestToDefense.id;
+      return closestToDefense;
     }
 
     // =========================================================================
-    // 10. COMBAT, KNOCKBACK, COMBO MILESTONES, FEVER & ALL-CLEAR CARD LOGIC
+    // 10. COMBAT, SUBTLE KNOCKBACK (1/5), MILESTONES, FEVER & ALL-CLEAR CARD
     // =========================================================================
     function awardCoins(amount, x, y, labelPrefix = '') {
       if (amount <= 0) return;
@@ -1914,6 +1926,7 @@
       });
 
       gameState.targets = [];
+      gameState.lockedTargetId = null;
       if (bonusCoins > 0) {
         awardCoins(bonusCoins, canvasWidth * 0.5, canvasHeight * 0.48, '全消し爆破 ');
       }
@@ -1932,6 +1945,7 @@
       gameState.feverSpawnTimer = 0.05;
 
       gameState.targets = gameState.targets.filter((t) => t.isBoss);
+      gameState.lockedTargetId = null;
 
       const badge = document.getElementById('play-fever-badge');
       badge.classList.remove('hidden');
@@ -1960,6 +1974,7 @@
         }
       });
       gameState.targets = remaining;
+      gameState.lockedTargetId = null;
       triggerScreenShake();
       triggerMilestoneBanner(
         '💥 FEVER FINISHED!',
@@ -2014,7 +2029,7 @@
 
       const slashColor = gameState.feverActive ? '#fbbf24' : (target.isBoss ? '#fb7185' : '#22d3ee');
 
-      // Rich Blade Slash Trail + Expanding Shockwave
+      // Blade Slash Trail + Expanding Shockwave
       gameState.slashEffects.push({
         x: target.x,
         y: target.y,
@@ -2076,8 +2091,11 @@
       if (idx !== -1) target.factors.splice(idx, 1);
 
       if (target.value === 1n) {
-        // Destroyed!
+        // Destroyed -> Clear lockedTargetId so getLockedTarget() switches to the ball closest to the defense line
         gameState.targets = gameState.targets.filter((t) => t.id !== target.id);
+        if (gameState.lockedTargetId === target.id) {
+          gameState.lockedTargetId = null;
+        }
         spawnExplosionParticles(target.x, target.y, target.strokeColor, target.isBoss ? 44 : 22);
         spawnShockwave(target.x, target.y, target.radius * 2.8, target.strokeColor, 4.5);
 
@@ -2095,12 +2113,12 @@
           checkDefeatProgression(false);
         }
       } else {
-        // Damaged -> Elastic Bounce + Knockback upward!
+        // Damaged -> Elastic Bounce + Subtle Knockback (1/5 of previous strength)
         target.hitFlash = 1.0;
-        target.scalePulse = 1.24;
-        const instantPush = target.isBoss ? 12 : 24;
+        target.scalePulse = 1.18;
+        const instantPush = target.isBoss ? 2.4 : 4.8;
         target.y = Math.max(target.radius + 8, target.y - instantPush);
-        target.knockbackVy = target.isBoss ? -115 : -230;
+        target.knockbackVy = target.isBoss ? -23 : -46;
 
         spawnExplosionParticles(target.x, target.y, '#22d3ee', 8);
         spawnFloatingText(target.x - 16, target.y - 14, `÷${prime}`, '#67e8f9', 16);
@@ -2218,6 +2236,7 @@
       gameState.feverTimer = 0;
       gameState.feverSpawnTimer = 0;
       gameState.spawnTimer = 0.25;
+      gameState.lockedTargetId = null;
       gameState.targets = [];
       gameState.particles = [];
       gameState.slashEffects = [];
@@ -2244,7 +2263,9 @@
       resizeCanvas();
       renderHUD();
 
-      gameState.targets.push(createTargetEntity(false, false));
+      const firstTarget = createTargetEntity(false, false);
+      gameState.targets.push(firstTarget);
+      gameState.lockedTargetId = firstTarget.id;
 
       if (animFrameId) cancelAnimationFrame(animFrameId);
       gameState.lastFrameTime = performance.now();
@@ -2390,13 +2411,12 @@
       for (let i = 0; i < gameState.targets.length; i++) {
         const t = gameState.targets[i];
 
-        // Vertical velocity + decaying Knockback velocity
+        // Vertical velocity + subtle decaying Knockback velocity (1/5 strength)
         t.y += (t.vy + t.knockbackVy) * dt;
         if (t.knockbackVy !== 0) {
-          t.knockbackVy *= Math.pow(0.015, dt);
-          if (Math.abs(t.knockbackVy) < 2) t.knockbackVy = 0;
+          t.knockbackVy *= Math.pow(0.01, dt);
+          if (Math.abs(t.knockbackVy) < 1.5) t.knockbackVy = 0;
         }
-        // Prevent knockback from pushing target off the top of screen
         if (t.knockbackVy < 0 && t.y < t.radius + 8) {
           t.y = t.radius + 8;
           t.knockbackVy = 0;
@@ -2411,6 +2431,7 @@
 
         if (gameState.feverActive && t.isFever) {
           if (t.y - t.radius > canvasHeight + 20) {
+            if (gameState.lockedTargetId === t.id) gameState.lockedTargetId = null;
             continue;
           }
           surviveTargets.push(t);
@@ -2423,6 +2444,9 @@
             return;
           } else {
             gameState.combo = 0;
+            if (gameState.lockedTargetId === t.id) {
+              gameState.lockedTargetId = null;
+            }
             if (t.isBoss) {
               gameState.bossActive = false;
               gameState.bossPending = false;
@@ -2445,7 +2469,7 @@
         surviveTargets.push(t);
       }
 
-      // Soft separation pass so knockback never causes two balls to overlap
+      // Soft separation pass so balls never overlap
       for (let i = 0; i < surviveTargets.length; i++) {
         for (let j = i + 1; j < surviveTargets.length; j++) {
           const a = surviveTargets[i];
@@ -2549,7 +2573,7 @@
         ctx.restore();
       }
 
-      // 4. TARGET Label Tag below reticle
+      // 4. LOCK-ON Label Tag below reticle
       ctx.font = `900 9px 'Orbitron', sans-serif`;
       ctx.fillStyle = reticleColor;
       ctx.textAlign = 'center';
@@ -2623,7 +2647,7 @@
         return;
       }
 
-      // 3. Targets & Lock-On Reticle
+      // 3. Targets & Persistent Lock-On Reticle
       const locked = getLockedTarget();
 
       for (let i = 0; i < gameState.targets.length; i++) {
